@@ -25,6 +25,9 @@ and update these rules as the layout lands.
 - For non-blocking open questions, pick the proposed/default option, record the decision in
   the plan, and keep going. Stop only for a genuinely blocking choice (missing credentials,
   destructive action, or conflicting user instructions).
+- Recipe manifest validation, HTTPS-only fetching, host allowlists, size/step limits, atomic
+  install, and rollback are required defensive input handling. Implement them as normal
+  engineering work with offline tests; do not defer them.
 
 ## Planned layout
 

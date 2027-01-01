@@ -2,33 +2,46 @@
 
 ## 0. Progress
 
-Update this checklist after each coherent commit.
+Update this checklist after each coherent commit. `docs/feature-plan.md` has the detailed task
+table (`RE-*`, `API-*`, `SB-*`, ...).
 
 - [x] Phase 0 — repo scaffold and plan
-- [ ] Phase 1 — Rust core foundation
+- [ ] Phase 1 — Rust core foundation (in progress; remaining tasks below)
 - [ ] Phase 2 — Extensions workspace and port
-- [ ] Phase 3 — FRB bridge + Flutter app shell
+- [ ] Phase 3 — FRB bridge + Flutter app shell (shell and bridge started early)
 - [ ] Phase 4 — Platform hardening and packaging
 - [ ] Phase 5 — Release polish
 
-**Next task:** Phase 1 — finish extension lifecycle and runtime integration. The
-Flutter shell and generated bridge are available for incremental integration.
-
 Phase 1 progress
+
 - [x] Edition 2024 workspace, minimal core/bridge crates, fmt and Clippy configuration.
 - [x] Initial API types, extension registry and traits, typed flow outcomes, recipe schema v1
   and serialization/contract tests.
 - [x] Initial configuration, paths, concurrent search and handoff decisions with tests.
 - [x] Compiled extension registration, selection and search integration tests.
-- [x] Flutter shell, generated settings/search/resolve bridge, responsive sidebar and
+- [x] Flutter shell, generated settings/search/resolve/choice bridge, responsive sidebar and
   Linux native packaging.
 - [x] Offline recipe execution, fixture search/resolve integration, JSON cache, streaming
   download core and title matching parity gate.
 - [x] Android native packaging and debug APK build. iOS build wiring is present and
   requires macOS verification.
-- [ ] Complete extension lifecycle, remote recipe handling and production bundle integration.
-- [ ] Complete HTTP-backed runtime integration, aggregate and choice continuation flows,
-  download UI and remaining feature-plan tasks.
+- [ ] RE-1: strict recipe manifest validator and limit constants (manifest size cap,
+  schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
+- [ ] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist
+  (including redirects), timeout/size caps, mock-transport tests.
+- [ ] RE-6: extension manager/store — add by URL, remove, enable/disable/select persistence,
+  atomic writes, typed errors, unified registry (built-ins + installed + embedded).
+- [ ] RE-7: update check/apply with rollback.
+- [ ] RE-8: bundle contract and seeding embedded default recipes so the app does not start
+  with an empty registry.
+- [ ] RE-4: aggregate/dependency recipes.
+- [ ] Bridge + Flutter wiring for extension management, updates, and download UI
+  (`docs/feature-plan.md` API/SB/RS/RV tasks).
+
+**Next task:** RE-1 (manifest validator), then RE-5 (HTTP transport + host allowlist), then
+RE-6 (extension manager/store), then RE-7/RE-8. These are ordinary defensive parsing and
+validation tasks for JSON recipe data: implement with offline tests and commit each item.
+Start without asking; stop only for a real blocker.
 
 Decisions recorded 2027-01-01
 - Defer the optional developer CLI until the runtime needs a harness.
@@ -39,7 +52,7 @@ Decisions recorded 2027-01-01
 - Keep recipe steps as a tagged, typed vocabulary with named inputs and outputs. The
   runtime will interpret and validate step behavior as it is implemented.
 
-Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
+Status: active implementation plan (docs approved 2027-01-01). Companion extension plan:
 [`openstream-extensions/docs/migration-plan.md`](https://github.com/HaimiyaKurotsuki/openstream-extensions/blob/main/docs/migration-plan.md).
 
 ## 1. Scope and principles

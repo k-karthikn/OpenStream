@@ -192,14 +192,17 @@ flutter test
 
 ## 6. Open decisions
 
+All defaults below are accepted; implement them unless the user says otherwise and record any
+change in [migration-plan.md](migration-plan.md).
+
 | # | Decision | Blocks | Status / default |
 |---|---|---|---|
 | 1 | Extension model for add/update/remove sidebar actions. | SB-2, SB-8/9/10, API-3, API-8 | **Resolved:** manifest/recipe extensions (primary, added/updated/removed by URL) + compiled-in Rust built-ins (non-removable escape hatch). See [architecture.md](architecture.md) §1/§4.2/§5 and [ux-spec.md](ux-spec.md) §9.1. |
-| 2 | Mobile sidebar as drawer vs. always-visible rail. | SB-12, SH-2 | Proposed: drawer below 720 dp. |
+| 2 | Mobile sidebar as drawer vs. always-visible rail. | SB-12, SH-2 | Accepted default: drawer below 720 dp. |
 | 3 | Filter set for v0.1 (Source/Year/Sort + text filter). | RS-3 | Proposed as listed; add quality/language later. |
-| 4 | Extensions selected for search by default. | API-1/SB-4 | Proposed: all enabled extensions selected. |
-| 5 | Manage mode single vs. multi-select. | SB-5 | Proposed: single active row. |
-| 6 | Settings/About entry point (single-main-screen rule). | SH-3 | Proposed: small menu behind wordmark or sidebar footer → sheet. |
-| 7 | App update source on desktop (package vs release page). | MN-4, API-7 | Proposed: open release/store page; platform updater later. |
+| 4 | Extensions selected for search by default. | API-1/SB-4 | Accepted default: all enabled extensions selected. |
+| 5 | Manage mode single vs. multi-select. | SB-5 | Accepted default: single active row. |
+| 6 | Settings/About entry point (single-main-screen rule). | SH-3 | Accepted default: small menu behind wordmark or sidebar footer → sheet. |
+| 7 | App update source on desktop (package vs release page). | MN-4, API-7 | Accepted default: open release/store page; platform updater later. |
 | 8 | Built-in management cues (Remove hidden, Update disabled with helper vs. both shown disabled). | SB-6 | Proposed as in ux-spec §9.7. |
-| 9 | Recipe `updateUrl` layout and catalog publication (raw manifest per id on pinned branch/tag vs. release assets). | RE-10 | Proposed: tagged raw manifest URL per id + `catalog.json`; finalize in Phase 2. |
+| 9 | Recipe `updateUrl` layout and catalog publication (raw manifest per id on pinned branch/tag vs. release assets). | RE-10 | Accepted default: tagged raw manifest URL per id + `catalog.json`; finalize in Phase 2. |

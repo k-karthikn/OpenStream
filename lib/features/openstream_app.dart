@@ -198,6 +198,13 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
   Future<void> _search() async {
     final query = _query.text.trim();
     if (query.isEmpty) return;
+    if (!_extensions.any((item) => item.enabled && item.selected)) {
+      final context = _navigator.currentContext!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select at least one extension')),
+      );
+      return;
+    }
     _navigator.currentState!.pop();
     final generation = ++_searchGeneration;
     setState(() {

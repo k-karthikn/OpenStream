@@ -20,7 +20,15 @@ class FakeRepository implements OpenStreamRepository {
   }
 
   @override
-  Future<List<api.ExtensionDto>> extensions() async => [];
+  Future<List<api.ExtensionDto>> extensions() async => const [
+    api.ExtensionDto(
+      id: 'fixture',
+      name: 'Fixture',
+      version: '1.0.0',
+      enabled: true,
+      selected: true,
+    ),
+  ];
   @override
   Future<void> setExtension(
     api.ExtensionDto extension, {
@@ -70,6 +78,11 @@ class FakeRepository implements OpenStreamRepository {
       const api.SearchResponseDto(results: [], coverage: [], truncated: false);
 }
 
+class EmptyRepository extends FakeRepository {
+  @override
+  Future<List<api.ExtensionDto>> extensions() async => [];
+}
+
 class ChoiceRepository extends FakeRepository {
   @override
   Future<api.SearchResponseDto> search(String query, int? year) async =>
@@ -109,6 +122,18 @@ class ChoiceRepository extends FakeRepository {
 }
 
 void main() {
+  testWidgets('search requires a selected extension', (tester) async {
+    await tester.pumpWidget(OpenStreamApp(repository: EmptyRepository()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start a search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Example');
+    await tester.tap(find.text('Search').last);
+    await tester.pump();
+    expect(find.text('Select at least one extension'), findsOneWidget);
+    expect(find.text('Search OpenStream'), findsOneWidget);
+  });
+
   testWidgets('search opens and displays empty results', (tester) async {
     await tester.pumpWidget(OpenStreamApp(repository: FakeRepository()));
     await tester.pumpAndSettle();
@@ -141,7 +166,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(OpenStreamApp(repository: FakeRepository()));
+    await tester.pumpWidget(OpenStreamApp(repository: EmptyRepository()));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();

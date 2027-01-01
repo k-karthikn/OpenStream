@@ -1,0 +1,6 @@
+# Project-scoped Codex MCP servers (loaded when this project is trusted).
+[mcp_servers.rust-anything]
+command = "rust-anything"
+args = ["mcp"]
+enabled = true
+startup_timeout_sec = 20

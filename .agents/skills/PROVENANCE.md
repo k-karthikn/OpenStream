@@ -9,7 +9,7 @@ Versions below were fetched on 2027-01-01.
 | Skill(s) | Source | Commit | License | Notes |
 |---|---|---|---|---|
 | `rust-skills` | https://github.com/leonardomso/rust-skills | `0e94a9e517cb2539bfd30694f5d785f610c27374` | MIT | `SKILL.md`, `rules/`, `references/`, `LICENSE` |
-| `rust-anything` | https://github.com/erkamyaman/rust-anything | `48ca811a623498d378918a48a6a7f8cfd66003b5` | MIT | v6.5.0; `skills/rust-anything` (`SKILL.md`, `whole-app.md`, `new-app.md`, `languages/`) with `LICENSE-MIT`; CLI + MCP server `rust-anything mcp` wired through `opencode.json` |
+| `rust-anything` | https://github.com/erkamyaman/rust-anything | `48ca811a623498d378918a48a6a7f8cfd66003b5` | MIT | v6.5.0; `skills/rust-anything` (`SKILL.md`, `whole-app.md`, `new-app.md`, `languages/`) with `LICENSE-MIT`; CLI + MCP server `rust-anything mcp` wired through project configs for OpenCode, Claude Code, Codex, Antigravity, Cursor, and Gemini CLI |
 | `rust-best-practices`, `rust-review`, `rust-port` | https://github.com/morganlinton/BeautifulRust | `355776404b0a115df476401f86e3cbe2bc9cd15d` | MIT | Skill folders plus `references/` for best-practices; `LICENSE` added alongside |
 | `flutter-*` (10 skills) | https://github.com/flutter/skills | `4525385100af3536abbe04230bcf2fea265ae56d` | BSD-3-Clause | Official Flutter team skills; `LICENSE` added alongside |
 | `dart-*` (15 skills) | https://github.com/dart-lang/skills | `f8b0bb938461e87c0fd0bd440f9777b7febc6c76` | BSD-3-Clause | Official Dart team skills; `LICENSE` added alongside |

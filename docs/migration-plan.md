@@ -24,8 +24,9 @@ Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
   change, no rewriting published tags, boundary verification.
 - Behavior-parity units (smart matching/ranking and other pure helpers ported from Python) are
   verified with `rust-anything` (record original behavior → replay against Rust → diff → gate).
-  Its skill is vendored in `.agents/skills/rust-anything/` and its MCP server is wired in
-  `opencode.json`; the CLI is installed locally with `cargo install rust-anything`. It is not a
+  Its skill is vendored in `.agents/skills/rust-anything/` and its MCP server is wired for each
+  agent (see `.agents/skills/README.md`); the CLI is installed locally with
+  `cargo install rust-anything`. It is not a
   whole-app scaffolder here: the Flutter UI, external-player handoff, recipe engine, and
   extension manager are new code.
 
@@ -55,8 +56,8 @@ Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
 Deliverables:
 
 - Both repositories initialized with README, `AGENTS.md`, MIT license, `.gitignore`,
-  `opencode.json`, architecture/migration docs, and project-local `.agents/skills/` with
-  provenance.
+  multi-agent project configs (skills + `rust-anything` MCP), architecture/migration docs, and
+  project-local `.agents/skills/` with provenance.
 - GitHub remotes created under `k-karthikn/OpenStream` and
   `HaimiyaKurotsuki/openstream-extensions`; initial scaffold pushed.
 

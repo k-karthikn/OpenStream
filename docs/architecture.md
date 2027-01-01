@@ -1,6 +1,6 @@
 # OpenStream architecture (proposed)
 
-Status: **proposal for review — not implemented**. Date: 2027-01-01.
+Status: **approved, implementation in progress**. Date: 2027-01-01.
 
 ## 1. Goals and fixed decisions
 
@@ -188,8 +188,8 @@ Core types (serde-friendly where useful for bridge/API tests):
 - **Command handlers** replace terminal commands with typed, GUI-compatible outcomes. Instead
   of printing prompts, a handler returns a flow outcome such as
   `Ready(MediaRequest)` / `Choice(ChoicePrompt, options, continuation)` / `Cancelled`.
-  Flutter renders choices; core resumes the flow with the selected option. Exact shape is an
-  open review item for Phase 1, but the contract is: extensions never read stdin/stdout.
+  Flutter renders choices; core resumes the flow with the selected option. The Phase 1 contract uses a
+  prompt with stable option IDs and handler-owned JSON continuation data. The contract is: extensions never read stdin/stdout.
 - **Context (`ctx`)** offers:
   - `http`: shared `reqwest` client (rustls), default headers/timeouts;
   - `scraper`: fetch/parse/select helpers, link/entry/latest helpers, crawl/catalogue helpers;
@@ -407,7 +407,7 @@ Modules (split further once code exists):
    single main screen with overlays; `go_router` only if deep links/share intents are added.
    Approve or pick Bloc/other.
 2. **GUI flow protocol:** typed `Choice`/continuation outcome shape in `openstream-api`
-   (proposed above). Needs detailed design before porting command flows. Recipes express
+   (proposed above). The API uses option IDs and handler-owned JSON continuations. Recipes express
    choices declaratively; built-ins use the same typed outcome.
 3. **Recipe schema v1 details:** final field names and op vocabulary, finalized in Phase 1
    against ported fixtures (especially embedded-JSON extraction, release grouping/sorting,
@@ -419,8 +419,7 @@ Modules (split further once code exists):
    layout (raw manifest per id at a pinned branch/tag vs. release assets); confirm tag cadence.
 6. **App identifiers:** placeholder `dev.karthikn.openstream` for Android application ID /
    iOS bundle ID, display name "OpenStream". Confirm before Phase 3.
-7. **Optional dev CLI:** include a small `openstream-dev-cli` crate for testing recipes and
-   debugging extensions without Flutter? Low cost; propose yes unless you want Flutter-only.
+7. **Optional dev CLI:** deferred until runtime development needs a harness.
 8. **Old config import:** optional one-time importer for `eiga-cli` config v2 on desktop
    (neutral keys + `extensions.<id>`); mobile starts fresh. Proposed yes in Phase 3/5.
 9. **UI decisions:** mobile sidebar behavior, result filter set, and other UX open items are

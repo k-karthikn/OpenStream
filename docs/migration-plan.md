@@ -11,10 +11,20 @@ Update this checklist after each coherent commit.
 - [ ] Phase 4 — Platform hardening and packaging
 - [ ] Phase 5 — Release polish
 
-**Next task:** Phase 1 — create the Cargo workspace (`openstream-api`, `openstream-core`,
-`openstream-bridge`, optional `openstream-dev-cli`, edition 2024, fmt/clippy config) and begin
-`openstream-api` (types, manifest, extension trait, recipe schema v1). Do not wait for
-confirmation; implement, test, commit, then tick off completed items.
+**Next task:** Phase 1 — implement core configuration and paths, then the runtime services
+listed in the Phase 1 deliverables. The workspace and initial API contract are complete.
+
+Phase 1 progress
+- [x] Edition 2024 workspace, minimal core/bridge crates, fmt and Clippy configuration.
+- [x] Initial API types, extension registry and traits, typed flow outcomes, recipe schema v1
+  and serialization/contract tests.
+
+Decisions recorded 2027-01-01
+- Defer the optional developer CLI until the runtime needs a harness.
+- Use separate search and command registry namespaces. Choice continuations carry
+  handler-owned JSON data, with choice IDs supplied on resume.
+- Keep recipe steps as a tagged, typed vocabulary with named inputs and outputs. The
+  runtime will interpret and validate step behavior as it is implemented.
 
 Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
 [`openstream-extensions/docs/migration-plan.md`](https://github.com/HaimiyaKurotsuki/openstream-extensions/blob/main/docs/migration-plan.md).

@@ -14,8 +14,8 @@ engine, extension manager/store, core runtime, bridge, and Flutter UI.
 ## Status
 
 Docs approved, implementation active. Phase 0 (scaffold + plans) is done; the plan is
-`docs/migration-plan.md` and the progress checklist at its top says what is next. There is no
-build yet; keep docs/config changes committed and update these rules as the layout lands.
+`docs/migration-plan.md` and the progress checklist at its top says what is next. The Rust workspace and initial API contract are in place; keep docs/config changes committed
+and update these rules as the layout lands.
 
 ## Starting work
 
@@ -117,7 +117,7 @@ build yet; keep docs/config changes committed and update these rules as the layo
 
 ## Verify
 
-Planned commands (wired during Phase 1/3; until then only the docs/config exist):
+Run Rust commands from `rust/`. Flutter commands apply once the app exists:
 
 ```bash
 cargo fmt --all --check

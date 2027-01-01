@@ -209,19 +209,29 @@ Modules (split further once code exists):
 - **Layered architecture** (official Flutter skill): Presentation (widgets/controllers) →
   Logic (state/notifiers/use-cases) → Data (repositories wrapping the FRB client). Widgets
   never call generated bindings directly.
-- **State management:** Riverpod (proposed default) with manual providers; **routing:**
-  `go_router` (proposed). Confirm before Phase 3.
-- **Features for v0.1:**
-  - Search: query + optional year, fan-out to all providers, coverage display, flat results.
-  - Result actions: resolve (custom provider resolve or generic chain), show release/quality
-    choices, then Open externally / Download.
-  - Downloads: progress, cancel, open completed file/folder.
-  - Extensions: read-only list/info/version/settings.
-  - Settings: download path, headers, cache TTL, search caps/matching, per-extension settings;
-    About/version/logs.
-- **Responsive:** `LayoutBuilder`/adaptive navigation (bottom navigation on phones, rail on
-  desktop/tablet); Material 3 with deliberate design tokens; minimum 44×44 touch targets,
-  contrast, keyboard/focus support on desktop.
+- **State management:** Riverpod (proposed default) with manual providers. The UI is one main
+  screen with overlay sheets/dialogs, so deep-link routing is minimal (a router is optional
+  unless share-intent/deep-link support is added later). Confirm before Phase 3.
+- **Visual system:** tokens, typography, motion, blur, components and accessibility rules are
+  defined in [design-system.md](design-system.md); layout and interaction details are in
+  [ux-spec.md](ux-spec.md); ordered implementation tasks are in
+  [feature-plan.md](feature-plan.md).
+- **UI layout for v0.1:**
+  - Persistent extension sidebar (drawer on phones): top add-extension input, middle
+    extension list (tap to select/unselect for search, long-press for management actions),
+    bottom action bar (update/enable-disable/remove) shown only in manage mode; pull-down
+    triggers extension update check with confirmation.
+  - Single main screen: centered "Tap here to search" hint with a curly arrow to the
+    bottom-right floating search button; tapping opens a blurred floating search bar;
+    results show a filter chip row + filter-results field + title list; tapping a result
+    opens a resolve bottom sheet with release/quality choices and Open externally / Download.
+  - Top-right app update icon opens a check/confirmation flow; downloads and settings are
+    sheets/dialogs over the single screen; no extra top-level screens.
+  - Extension add-by-URL/update/remove semantics depend on the compiled-in extension model
+    decision recorded in `ux-spec.md` §9 and `feature-plan.md` §6.
+- **Responsive:** `LayoutBuilder` + adaptive shell (persistent sidebar >= 720 dp, drawer below);
+  Material 3 primitives with custom tokens; minimum 44×44 touch targets, contrast,
+  keyboard/focus support on desktop.
 - **Platform glue (Flutter side):** `path_provider` for app dirs, `url_launcher` / intents
   for external playback handoff, file pickers on desktop, Android scoped-storage-friendly
   downloads dir, iOS sandbox paths, window sizing on desktop.
@@ -256,8 +266,9 @@ Modules (split further once code exists):
 
 ## 9. Open review items (proposed defaults)
 
-1. **Flutter state management/routing:** Riverpod + `go_router` (proposed). Approve or pick
-   Bloc/other.
+1. **Flutter state management:** Riverpod (proposed). Routing is minimal because the app is a
+   single main screen with overlays; `go_router` only if deep links/share intents are added.
+   Approve or pick Bloc/other.
 2. **GUI flow protocol:** typed `Choice`/continuation outcome shape in `openstream-api`
    (proposed above). Needs detailed design before porting command flows.
 3. **Download scope for v0.1:** direct HTTP(S) streaming only; HLS/transcode/yt-dlp-style
@@ -270,3 +281,6 @@ Modules (split further once code exists):
    without Flutter? Low cost; propose yes unless you want Flutter-only.
 7. **Old config import:** optional one-time importer for `eiga-cli` config v2 on desktop
    (neutral keys + `extensions.<id>`); mobile starts fresh. Proposed yes in Phase 3/5.
+8. **UI decisions:** extension management actions vs. compiled-in extension model, mobile
+   sidebar behavior, result filter set, and other UX open items are listed in
+   [ux-spec.md](ux-spec.md) §9 and [feature-plan.md](feature-plan.md) §6.

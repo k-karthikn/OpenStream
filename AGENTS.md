@@ -106,4 +106,5 @@ flutter analyze
 flutter test
 ```
 
-Reference docs: `docs/architecture.md`, `docs/migration-plan.md`.
+Reference docs: `docs/architecture.md`, `docs/design-system.md`, `docs/ux-spec.md`,
+`docs/feature-plan.md`, `docs/migration-plan.md`.

@@ -99,11 +99,15 @@ Deliverables:
   `dev.karthikn.openstream`).
 - `flutter_rust_bridge.yaml` + generated bindings committed; bridge API: init, search,
   flow/choices, downloads + progress stream, extensions list/info, settings.
-- Flutter layers per architecture; screens: Search, Results/coverage, Resolve choices,
-  Downloads, Extensions, Settings, About/logs.
+- Flutter layers per architecture; single main screen + extension sidebar per
+  [ux-spec.md](ux-spec.md), visual system per [design-system.md](design-system.md), tasks per
+  [feature-plan.md](feature-plan.md): sidebar add-URL input, extension list select/unselect,
+  long-press management action bar, pull-down update confirmation, idle "Tap here to search"
+  hint with curly arrow, blurred floating search bar, results filters + filter input, resolve
+  sheet, top-right app update confirmation.
 - External handoff via OS (`url_launcher`/intents); no player dependency.
-- Unit/widget tests with fake repositories; local run on Linux desktop + Android emulator/device
-  as available.
+- Unit/widget/golden tests with fake repositories; local run on Linux desktop + Android
+  emulator/device as available.
 
 Acceptance: `flutter analyze` clean, `flutter test` green; end-to-end flow with fixture or
 ported extension: search → select → resolve → open externally / download on Linux desktop and

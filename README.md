@@ -21,6 +21,9 @@ Scaffold + architecture review. Implementation starts after the plan is approved
 ## Docs
 
 - [docs/architecture.md](docs/architecture.md) — proposed system design
+- [docs/design-system.md](docs/design-system.md) — colour, type, spacing, motion, components
+- [docs/ux-spec.md](docs/ux-spec.md) — single main screen + extension sidebar spec
+- [docs/feature-plan.md](docs/feature-plan.md) — UI task breakdown mapped to phases
 - [docs/migration-plan.md](docs/migration-plan.md) — phased migration from `eiga-cli`
 - [AGENTS.md](AGENTS.md) — repository rules for contributors and coding agents
 - [.agents/skills/README.md](.agents/skills/README.md) — project-local AI skills and provenance

@@ -30,6 +30,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  MediaDto dco_decode_box_autoadd_media_dto(dynamic raw);
+
+  @protected
+  SearchItemDto dco_decode_box_autoadd_search_item_dto(dynamic raw);
+
+  @protected
   SettingsDto dco_decode_box_autoadd_settings_dto(dynamic raw);
 
   @protected
@@ -49,6 +55,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SearchItemDto> dco_decode_list_search_item_dto(dynamic raw);
+
+  @protected
+  MediaDto dco_decode_media_dto(dynamic raw);
+
+  @protected
+  MediaDto? dco_decode_opt_box_autoadd_media_dto(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
@@ -81,6 +93,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  MediaDto sse_decode_box_autoadd_media_dto(SseDeserializer deserializer);
+
+  @protected
+  SearchItemDto sse_decode_box_autoadd_search_item_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SettingsDto sse_decode_box_autoadd_settings_dto(SseDeserializer deserializer);
 
   @protected
@@ -104,6 +124,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SearchItemDto> sse_decode_list_search_item_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  MediaDto sse_decode_media_dto(SseDeserializer deserializer);
+
+  @protected
+  MediaDto? sse_decode_opt_box_autoadd_media_dto(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
@@ -141,6 +167,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_media_dto(
+    MediaDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_search_item_dto(
+    SearchItemDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_settings_dto(
     SettingsDto self,
     SseSerializer serializer,
@@ -170,6 +208,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_search_item_dto(
     List<SearchItemDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_media_dto(MediaDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_media_dto(
+    MediaDto? self,
     SseSerializer serializer,
   );
 

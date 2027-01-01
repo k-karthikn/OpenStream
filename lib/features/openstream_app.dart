@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme.dart';
 import '../data/openstream_repository.dart';
@@ -124,6 +125,68 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
     try {
       await widget.repository.saveSettings(settings);
       if (mounted) setState(() => _settings = settings);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    }
+  }
+
+  Future<void> _resolve(api.SearchItemDto item) async {
+    try {
+      final media = await widget.repository.resolve(item);
+      if (!mounted) return;
+      final context = _navigator.currentContext!;
+      if (!context.mounted) return;
+      if (media == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No playable media was returned')),
+        );
+        return;
+      }
+      await showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  media.title,
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+                if (media.headersRequired)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'External apps may not receive the required request headers.',
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(sheetContext);
+                    final opened = await launchUrl(
+                      Uri.parse(media.url),
+                      mode: LaunchMode.externalApplication,
+                    );
+                    if (!opened && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Could not open the link'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Open externally'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     }
@@ -375,6 +438,7 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
                         return ListTile(
                           title: Text(item.title),
                           subtitle: Text(item.source),
+                          onTap: () => _resolve(item),
                         );
                       },
                     ),

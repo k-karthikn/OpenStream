@@ -9,7 +9,12 @@ Future<void> main() async {
   try {
     final data = await getApplicationSupportDirectory();
     final cache = await getApplicationCacheDirectory();
-    final downloads = await getDownloadsDirectory() ?? data;
+    var downloads = data;
+    try {
+      downloads = await getDownloadsDirectory() ?? data;
+    } on UnsupportedError {
+      // Mobile platforms can use the app's document directory.
+    }
     final repository = await RustOpenStreamRepository.initialize(
       data: data.path,
       cache: cache.path,

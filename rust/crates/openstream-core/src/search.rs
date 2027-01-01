@@ -49,7 +49,12 @@ pub async fn search(
             )
             .await;
             let (status, results) = match outcome {
-                Ok(Ok(results)) => (CoverageStatus::Ok, results),
+                Ok(Ok(mut results)) => {
+                    for result in &mut results {
+                        result.source.clone_from(&source.id);
+                    }
+                    (CoverageStatus::Ok, results)
+                }
                 Ok(Err(error)) => (CoverageStatus::Error(error.to_string()), vec![]),
                 Err(_) => (CoverageStatus::Timeout, vec![]),
             };

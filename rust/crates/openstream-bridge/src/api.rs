@@ -190,3 +190,43 @@ pub async fn search(query: String, year: Option<u16>, limit: u32) -> SearchRespo
         truncated: response.truncated,
     }
 }
+
+#[derive(Debug, Clone)]
+pub struct MediaDto {
+    pub url: String,
+    pub title: String,
+    pub kind: String,
+    pub headers_required: bool,
+}
+
+pub async fn resolve(item: SearchItemDto) -> Result<Option<MediaDto>, String> {
+    let sources = RUNTIME.get().ok_or("Not initialized")?;
+    let result = openstream_core::api::SearchResult {
+        title: item.title,
+        url: item.url,
+        source: item.source,
+        year: item.year,
+        referer: None,
+        kind: None,
+        score: 0.0,
+    };
+    let (provider, context) = {
+        let runtime = sources.lock().map_err(|e| e.to_string())?;
+        runtime.resolve_source(&result).map_err(|e| e.to_string())?
+    };
+    let request = provider
+        .resolve(&context, &result)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(request.map(|request| MediaDto {
+        url: request.url,
+        title: request.title,
+        kind: match request.kind {
+            openstream_core::api::MediaKind::Media => "media",
+            openstream_core::api::MediaKind::Stream => "stream",
+            openstream_core::api::MediaKind::Magnet => "magnet",
+        }
+        .into(),
+        headers_required: request.referer.is_some() || !request.headers.is_empty(),
+    }))
+}

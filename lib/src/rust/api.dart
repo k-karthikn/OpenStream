@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `to_dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<void> initialize({
   required String data,
@@ -49,6 +49,9 @@ Future<SearchResponseDto> search({
 }) =>
     RustLib.instance.api.crateApiSearch(query: query, year: year, limit: limit);
 
+Future<MediaDto?> resolve({required SearchItemDto item}) =>
+    RustLib.instance.api.crateApiResolve(item: item);
+
 class ExtensionDto {
   final String id;
   final String name;
@@ -82,6 +85,34 @@ class ExtensionDto {
           version == other.version &&
           enabled == other.enabled &&
           selected == other.selected;
+}
+
+class MediaDto {
+  final String url;
+  final String title;
+  final String kind;
+  final bool headersRequired;
+
+  const MediaDto({
+    required this.url,
+    required this.title,
+    required this.kind,
+    required this.headersRequired,
+  });
+
+  @override
+  int get hashCode =>
+      url.hashCode ^ title.hashCode ^ kind.hashCode ^ headersRequired.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MediaDto &&
+          runtimeType == other.runtimeType &&
+          url == other.url &&
+          title == other.title &&
+          kind == other.kind &&
+          headersRequired == other.headersRequired;
 }
 
 class SearchItemDto {

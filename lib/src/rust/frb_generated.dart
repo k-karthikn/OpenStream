@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 473871829;
+  int get rustContentHash => 1994751464;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -88,6 +88,8 @@ abstract class RustLibApi extends BaseApi {
   Future<List<ExtensionDto>> crateApiListExtensions();
 
   Future<SettingsDto> crateApiLoadSettings({required String path});
+
+  Future<MediaDto?> crateApiResolve({required SearchItemDto item});
 
   Future<void> crateApiSaveSettings({
     required String path,
@@ -207,6 +209,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "load_settings", argNames: ["path"]);
 
   @override
+  Future<MediaDto?> crateApiResolve({required SearchItemDto item}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_search_item_dto(item, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_media_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiResolveConstMeta,
+        argValues: [item],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiResolveConstMeta =>
+      const TaskConstMeta(debugName: "resolve", argNames: ["item"]);
+
+  @override
   Future<void> crateApiSaveSettings({
     required String path,
     required SettingsDto settings,
@@ -220,7 +250,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 5,
             port: port_,
           );
         },
@@ -256,7 +286,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 6,
             port: port_,
           );
         },
@@ -292,7 +322,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 7,
             port: port_,
           );
         },
@@ -322,6 +352,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   bool dco_decode_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as bool;
+  }
+
+  @protected
+  MediaDto dco_decode_box_autoadd_media_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_media_dto(raw);
+  }
+
+  @protected
+  SearchItemDto dco_decode_box_autoadd_search_item_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_search_item_dto(raw);
   }
 
   @protected
@@ -373,6 +415,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<SearchItemDto> dco_decode_list_search_item_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_search_item_dto).toList();
+  }
+
+  @protected
+  MediaDto dco_decode_media_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return MediaDto(
+      url: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      kind: dco_decode_String(arr[2]),
+      headersRequired: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  MediaDto? dco_decode_opt_box_autoadd_media_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_media_dto(raw);
   }
 
   @protected
@@ -459,6 +521,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MediaDto sse_decode_box_autoadd_media_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_media_dto(deserializer));
+  }
+
+  @protected
+  SearchItemDto sse_decode_box_autoadd_search_item_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_search_item_dto(deserializer));
+  }
+
+  @protected
   SettingsDto sse_decode_box_autoadd_settings_dto(
     SseDeserializer deserializer,
   ) {
@@ -534,6 +610,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ans_.add(sse_decode_search_item_dto(deserializer));
     }
     return ans_;
+  }
+
+  @protected
+  MediaDto sse_decode_media_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_url = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_headersRequired = sse_decode_bool(deserializer);
+    return MediaDto(
+      url: var_url,
+      title: var_title,
+      kind: var_kind,
+      headersRequired: var_headersRequired,
+    );
+  }
+
+  @protected
+  MediaDto? sse_decode_opt_box_autoadd_media_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_media_dto(deserializer));
+    } else {
+      return null;
+    }
   }
 
   @protected
@@ -632,6 +734,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_media_dto(
+    MediaDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_media_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_search_item_dto(
+    SearchItemDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_search_item_dto(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_settings_dto(
     SettingsDto self,
     SseSerializer serializer,
@@ -696,6 +816,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_search_item_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_media_dto(MediaDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.url, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_bool(self.headersRequired, serializer);
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_media_dto(
+    MediaDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_media_dto(self, serializer);
     }
   }
 

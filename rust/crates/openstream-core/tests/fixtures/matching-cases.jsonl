@@ -1,0 +1,650 @@
+{"fn": "normalize_text", "args": ["ünïcödé"], "ok": "unicode", "post": true}
+{"fn": "normalize_text", "args": ["trailing."], "ok": "trailing", "post": true}
+{"fn": "normalize_text", "args": ["Hello World"], "ok": "hello world", "post": true}
+{"fn": "normalize_text", "args": ["ab"], "ok": "ab", "post": true}
+{"fn": "normalize_text", "args": ["ΣΊΣΥΦΟΣ"], "ok": "σισυφοσ", "post": true}
+{"fn": "normalize_text", "args": ["src/a/b.ts"], "ok": "src a b ts", "post": true}
+{"fn": "normalize_text", "args": [":"], "ok": "", "post": true}
+{"fn": "normalize_text", "args": ["a😀b😀cHello World"], "ok": "a b chello world", "post": true}
+{"fn": "normalize_text", "args": ["a😀b😀cünïcödé"], "ok": "a b cunicode", "post": true}
+{"fn": "normalize_text", "args": ["ns:key.path"], "ok": "ns key path", "post": true}
+{"fn": "normalize_text", "args": ["emoji 👍🏽 mix"], "ok": "emoji mix", "post": true}
+{"fn": "normalize_text", "args": ["line1\nline2"], "ok": "line1 line2", "post": true}
+{"fn": "normalize_text", "args": ["tab\tseparated"], "ok": "tab separated", "post": true}
+{"fn": "normalize_text", "args": ["./x/**/*.json"], "ok": "x json", "post": true}
+{"fn": "normalize_text", "args": ["a😀b😀c"], "ok": "a b c", "post": true}
+{"fn": "normalize_text", "args": ["tab\tseparatedünïcödé"], "ok": "tab separatedunicode", "post": true}
+{"fn": "normalize_text", "args": ["hello world"], "ok": "hello world", "post": true}
+{"fn": "normalize_text", "args": ["a"], "ok": "a", "post": true}
+{"fn": "normalize_text", "args": ["é"], "ok": "e", "post": true}
+{"fn": "normalize_text", "args": ["😀"], "ok": "", "post": true}
+{"fn": "normalize_text", "args": ["{name} has {count} itemsünïcödé"], "ok": "name has count itemsunicode", "post": true}
+{"fn": "normalize_text", "args": ["a.b.c"], "ok": "a b c", "post": true}
+{"fn": "normalize_text", "args": ["{name} has {count} items"], "ok": "name has count items", "post": true}
+{"fn": "normalize_text", "args": ["Hello Worldab"], "ok": "hello worldab", "post": true}
+{"fn": "normalize_text", "args": ["  padded  "], "ok": "padded", "post": true}
+{"fn": "normalize_text", "args": ["abc"], "ok": "abc", "post": true}
+{"fn": "normalize_text", "args": [".leading"], "ok": "leading", "post": true}
+{"fn": "normalize_text", "args": ["./x/**/*.jsontab\tseparated"], "ok": "x jsontab separated", "post": true}
+{"fn": "normalize_text", "args": ["key_name-1"], "ok": "key name 1", "post": true}
+{"fn": "normalize_text", "args": ["a..b"], "ok": "a b", "post": true}
+{"fn": "normalize_text", "args": ["{name} has {count} itemsemoji 👍🏽 mix"], "ok": "name has count itemsemoji mix", "post": true}
+{"fn": "normalize_text", "args": [""], "ok": "", "post": true}
+{"fn": "normalize_text", "args": ["abé"], "ok": "abe", "post": true}
+{"fn": "normalize_text", "args": ["HELLO"], "ok": "hello", "post": true}
+{"fn": "normalize_text", "args": ["key_name-1emoji 👍🏽 mix"], "ok": "key name 1emoji mix", "post": true}
+{"fn": "normalize_text", "args": ["日本語のテキスト"], "ok": "日本語のテキスト", "post": true}
+{"fn": "normalize_text", "args": ["tab\tseparatedhello world"], "ok": "tab separatedhello world", "post": true}
+{"fn": "normalize_text", "args": ["straßeab"], "ok": "strasseab", "post": true}
+{"fn": "normalize_text", "args": ["a:b:c"], "ok": "a b c", "post": true}
+{"fn": "normalize_text", "args": ["İstanbul"], "ok": "istanbul", "post": true}
+{"fn": "normalize_text", "args": [":./x/**/*.json"], "ok": "x json", "post": true}
+{"fn": "normalize_text", "args": ["hello"], "ok": "hello", "post": true}
+{"fn": "normalize_text", "args": ["straße"], "ok": "strasse", "post": true}
+{"fn": "normalize_text", "args": ["a😀b😀cHELLO"], "ok": "a b chello", "post": true}
+{"fn": "normalize_text", "args": [":a😀b😀c"], "ok": "a b c", "post": true}
+{"fn": "normalize_text", "args": ["Hello Worldsrc/a/b.ts"], "ok": "hello worldsrc a b ts", "post": true}
+{"fn": "normalize_text", "args": ["a😀b😀ca..b"], "ok": "a b ca b", "post": true}
+{"fn": "normalize_text", "args": ["﻿bom"], "ok": "bom", "post": true}
+{"fn": "normalize_text", "args": ["é{name} has {count} items"], "ok": "e name has count items", "post": true}
+{"fn": "normalize_text", "args": ["emoji 👍🏽 mixline1\nline2"], "ok": "emoji mixline1 line2", "post": true}
+{"fn": "normalize_text", "args": ["tab\tseparateda..b"], "ok": "tab separateda b", "post": true}
+{"fn": "normalize_text", "args": ["src/a/b.tsHELLO"], "ok": "src a b tshello", "post": true}
+{"fn": "normalize_text", "args": ["﻿boma..b"], "ok": "boma b", "post": true}
+{"fn": "normalize_text", "args": ["./x/**/*.json./x/**/*.json"], "ok": "x json x json", "post": true}
+{"fn": "normalize_text", "args": ["ns:key.patha..b"], "ok": "ns key patha b", "post": true}
+{"fn": "normalize_text", "args": ["atab\tseparated"], "ok": "atab separated", "post": true}
+{"fn": "normalize_text", "args": ["key_name-1ünïcödé"], "ok": "key name 1unicode", "post": true}
+{"fn": "normalize_text", "args": ["ünïcödéa.b.c"], "ok": "unicodea b c", "post": true}
+{"fn": "normalize_text", "args": ["helloab"], "ok": "helloab", "post": true}
+{"fn": "normalize_text", "args": ["Hello World日本語のテキスト"], "ok": "hello world日本語のテキスト", "post": true}
+{"fn": "normalize_text", "args": ["İstanbulstraße"], "ok": "istanbulstrasse", "post": true}
+{"fn": "normalize_text", "args": ["a..bhello world"], "ok": "a bhello world", "post": true}
+{"fn": "normalize_text", "args": ["a﻿bom"], "ok": "a bom", "post": true}
+{"fn": "normalize_text", "args": ["{name} has {count} items😀"], "ok": "name has count items", "post": true}
+{"fn": "normalize_text", "args": ["a😀b😀chello"], "ok": "a b chello", "post": true}
+{"fn": "normalize_text", "args": ["a..bab"], "ok": "a bab", "post": true}
+{"fn": "normalize_text", "args": ["İstanbula.b.c"], "ok": "istanbula b c", "post": true}
+{"fn": "normalize_text", "args": ["﻿bom日本語のテキスト"], "ok": "bom日本語のテキスト", "post": true}
+{"fn": "normalize_text", "args": [":😀"], "ok": "", "post": true}
+{"fn": "normalize_text", "args": ["helloline1\nline2"], "ok": "helloline1 line2", "post": true}
+{"fn": "normalize_text", "args": ["ünïcödéstraße"], "ok": "unicodestrasse", "post": true}
+{"fn": "normalize_text", "args": ["./x/**/*.json😀"], "ok": "x json", "post": true}
+{"fn": "normalize_text", "args": ["tab\tseparated:"], "ok": "tab separated", "post": true}
+{"fn": "normalize_text", "args": ["  padded  ab"], "ok": "padded ab", "post": true}
+{"fn": "normalize_text", "args": ["src/a/b.tstab\tseparated"], "ok": "src a b tstab separated", "post": true}
+{"fn": "normalize_text", "args": ["HELLOİstanbul"], "ok": "helloistanbul", "post": true}
+{"fn": "normalize_text", "args": ["trailing.ΣΊΣΥΦΟΣ"], "ok": "trailing σισυφοσ", "post": true}
+{"fn": "normalize_text", "args": ["İstanbul./x/**/*.json"], "ok": "istanbul x json", "post": true}
+{"fn": "normalize_text", "args": ["key_name-1abc"], "ok": "key name 1abc", "post": true}
+{"fn": "normalize_text", "args": ["éİstanbul"], "ok": "eistanbul", "post": true}
+{"fn": "normalize_text", "args": ["héllo wörld"], "ok": "hello world", "post": true}
+{"fn": "normalize_text", "args": ["👍🏽 thumbs"], "ok": "thumbs", "post": true}
+{"fn": "normalize_text", "args": ["日本語"], "ok": "日本語", "post": true}
+{"fn": "normalize_text", "args": ["ılık ırmak"], "ok": "ılık ırmak", "post": true}
+{"fn": "normalize_text", "args": ["👨‍👩‍👧 family"], "ok": "family", "post": true}
+{"fn": "normalize_text", "args": ["a b"], "ok": "a b", "post": true}
+{"fn": "normalize_text", "args": ["a😀b"], "ok": "a b", "post": true}
+{"fn": "normalize_text", "args": ["a²b x½ y①"], "ok": "a2b x1 2 y1", "post": true}
+{"fn": "normalize_text", "args": ["aⅠb Ⅻ"], "ok": "aib xii", "post": true}
+{"fn": "normalize_text", "args": ["a𐐀b 𝐀bc"], "ok": "a𐐨b abc", "post": true}
+{"fn": "normalize_text", "args": ["कि ٣٤"], "ok": "क ٣٤", "post": true}
+{"fn": "normalize_text", "args": ["Iı İi"], "ok": "iı ii", "post": true}
+{"fn": "normalize_text", "args": ["K K k"], "ok": "k k k", "post": true}
+{"fn": "normalize_text", "args": ["ſ s S"], "ok": "s s s", "post": true}
+{"fn": "normalize_text", "args": ["x‍y 👨‍👩‍👧"], "ok": "x y", "post": true}
+{"fn": "normalize_text", "args": ["a b c　d"], "ok": "a b c d", "post": true}
+{"fn": "normalize_text", "args": ["١٢٣ ٤٥"], "ok": "١٢٣ ٤٥", "post": true}
+{"fn": "normalize_text", "args": ["𝟘𝟙 ²³"], "ok": "01 23", "post": true}
+{"fn": "normalize_text", "args": ["snake_case foo-bar o'neil"], "ok": "snake case foo bar o neil", "post": true}
+{"fn": "normalize_text", "args": ["ǅungla Ǆ"], "ok": "dzungla dz", "post": true}
+{"fn": "normalize_text", "args": ["one\r\ntwo threefour"], "ok": "one two three four", "post": true}
+{"fn": "normalize_text", "args": ["café café"], "ok": "cafe cafe", "post": true}
+{"fn": "normalize_text", "args": ["ΣΑΣ σας ς"], "ok": "σασ σασ σ", "post": true}
+{"fn": "compact_text", "args": ["hello"], "ok": "hello", "post": true}
+{"fn": "compact_text", "args": ["﻿bom"], "ok": "bom", "post": true}
+{"fn": "compact_text", "args": ["abc"], "ok": "abc", "post": true}
+{"fn": "compact_text", "args": ["trailing."], "ok": "trailing", "post": true}
+{"fn": "compact_text", "args": ["HELLO"], "ok": "hello", "post": true}
+{"fn": "compact_text", "args": ["a..b"], "ok": "ab", "post": true}
+{"fn": "compact_text", "args": ["a😀b😀c"], "ok": "abc", "post": true}
+{"fn": "compact_text", "args": ["{name} has {count} items"], "ok": "namehascountitems", "post": true}
+{"fn": "compact_text", "args": ["日本語のテキスト"], "ok": "日本語のテキスト", "post": true}
+{"fn": "compact_text", "args": ["./x/**/*.json"], "ok": "xjson", "post": true}
+{"fn": "compact_text", "args": ["straße"], "ok": "strasse", "post": true}
+{"fn": "compact_text", "args": [""], "ok": "", "post": true}
+{"fn": "compact_text", "args": ["ünïcödéa😀b😀c"], "ok": "unicodeabc", "post": true}
+{"fn": "compact_text", "args": ["Hello World"], "ok": "helloworld", "post": true}
+{"fn": "compact_text", "args": ["straßea.b.c"], "ok": "strasseabc", "post": true}
+{"fn": "compact_text", "args": ["tab\tseparated./x/**/*.json"], "ok": "tabseparatedxjson", "post": true}
+{"fn": "compact_text", "args": ["key_name-1"], "ok": "keyname1", "post": true}
+{"fn": "compact_text", "args": ["abchello"], "ok": "abchello", "post": true}
+{"fn": "compact_text", "args": ["a"], "ok": "a", "post": true}
+{"fn": "compact_text", "args": ["src/a/b.ts"], "ok": "srcabts", "post": true}
+{"fn": "compact_text", "args": ["İstanbul"], "ok": "istanbul", "post": true}
+{"fn": "compact_text", "args": ["ünïcödéünïcödé"], "ok": "unicodeunicode", "post": true}
+{"fn": "compact_text", "args": [".leading"], "ok": "leading", "post": true}
+{"fn": "compact_text", "args": ["İstanbul{name} has {count} items"], "ok": "istanbulnamehascountitems", "post": true}
+{"fn": "compact_text", "args": ["a😀b😀c.leading"], "ok": "abcleading", "post": true}
+{"fn": "compact_text", "args": ["é"], "ok": "e", "post": true}
+{"fn": "compact_text", "args": ["éünïcödé"], "ok": "eunicode", "post": true}
+{"fn": "compact_text", "args": ["tab\tseparatedhello world"], "ok": "tabseparatedhelloworld", "post": true}
+{"fn": "compact_text", "args": ["a😀b😀ctrailing."], "ok": "abctrailing", "post": true}
+{"fn": "compact_text", "args": ["ns:key.path"], "ok": "nskeypath", "post": true}
+{"fn": "compact_text", "args": ["hello world"], "ok": "helloworld", "post": true}
+{"fn": "compact_text", "args": ["a.b.c﻿bom"], "ok": "abcbom", "post": true}
+{"fn": "compact_text", "args": ["{name} has {count} itemsé"], "ok": "namehascountitemse", "post": true}
+{"fn": "compact_text", "args": ["﻿bomtrailing."], "ok": "bomtrailing", "post": true}
+{"fn": "compact_text", "args": ["emoji 👍🏽 mix:"], "ok": "emojimix", "post": true}
+{"fn": "compact_text", "args": [".leadingstraße"], "ok": "leadingstrasse", "post": true}
+{"fn": "compact_text", "args": ["ΣΊΣΥΦΟΣ"], "ok": "σισυφοσ", "post": true}
+{"fn": "compact_text", "args": ["İstanbul:"], "ok": "istanbul", "post": true}
+{"fn": "compact_text", "args": ["😀"], "ok": "", "post": true}
+{"fn": "compact_text", "args": ["trailing.straße"], "ok": "trailingstrasse", "post": true}
+{"fn": "compact_text", "args": ["tab\tseparated"], "ok": "tabseparated", "post": true}
+{"fn": "compact_text", "args": ["日本語のテキストa:b:c"], "ok": "日本語のテキストabc", "post": true}
+{"fn": "compact_text", "args": ["ünïcödé"], "ok": "unicode", "post": true}
+{"fn": "compact_text", "args": ["line1\nline2"], "ok": "line1line2", "post": true}
+{"fn": "compact_text", "args": ["Hello Worldsrc/a/b.ts"], "ok": "helloworldsrcabts", "post": true}
+{"fn": "compact_text", "args": ["src/a/b.tsa"], "ok": "srcabtsa", "post": true}
+{"fn": "compact_text", "args": ["a:b:c"], "ok": "abc", "post": true}
+{"fn": "compact_text", "args": [":﻿bom"], "ok": "bom", "post": true}
+{"fn": "compact_text", "args": ["emoji 👍🏽 mixtab\tseparated"], "ok": "emojimixtabseparated", "post": true}
+{"fn": "compact_text", "args": [":"], "ok": "", "post": true}
+{"fn": "compact_text", "args": ["HELLOab"], "ok": "helloab", "post": true}
+{"fn": "compact_text", "args": ["Hello Worldünïcödé"], "ok": "helloworldunicode", "post": true}
+{"fn": "compact_text", "args": ["tab\tseparated.leading"], "ok": "tabseparatedleading", "post": true}
+{"fn": "compact_text", "args": ["ab😀"], "ok": "ab", "post": true}
+{"fn": "compact_text", "args": ["a.b.c"], "ok": "abc", "post": true}
+{"fn": "compact_text", "args": ["  padded  tab\tseparated"], "ok": "paddedtabseparated", "post": true}
+{"fn": "compact_text", "args": ["HELLOkey_name-1"], "ok": "hellokeyname1", "post": true}
+{"fn": "compact_text", "args": ["abcHello World"], "ok": "abchelloworld", "post": true}
+{"fn": "compact_text", "args": ["  padded  "], "ok": "padded", "post": true}
+{"fn": "compact_text", "args": ["emoji 👍🏽 mix"], "ok": "emojimix", "post": true}
+{"fn": "compact_text", "args": ["a..bhello"], "ok": "abhello", "post": true}
+{"fn": "compact_text", "args": ["straßestraße"], "ok": "strassestrasse", "post": true}
+{"fn": "compact_text", "args": ["line1\nline2é"], "ok": "line1line2e", "post": true}
+{"fn": "compact_text", "args": ["tab\tseparatedstraße"], "ok": "tabseparatedstrasse", "post": true}
+{"fn": "compact_text", "args": ["a😀b😀cHello World"], "ok": "abchelloworld", "post": true}
+{"fn": "compact_text", "args": ["Hello WorldHello World"], "ok": "helloworldhelloworld", "post": true}
+{"fn": "compact_text", "args": ["key_name-1İstanbul"], "ok": "keyname1istanbul", "post": true}
+{"fn": "compact_text", "args": ["straßea:b:c"], "ok": "strasseabc", "post": true}
+{"fn": "compact_text", "args": ["a.leading"], "ok": "aleading", "post": true}
+{"fn": "compact_text", "args": ["trailing.ünïcödé"], "ok": "trailingunicode", "post": true}
+{"fn": "compact_text", "args": ["😀emoji 👍🏽 mix"], "ok": "emojimix", "post": true}
+{"fn": "compact_text", "args": ["a😀"], "ok": "a", "post": true}
+{"fn": "compact_text", "args": ["{name} has {count} items日本語のテキスト"], "ok": "namehascountitems日本語のテキスト", "post": true}
+{"fn": "compact_text", "args": [":./x/**/*.json"], "ok": "xjson", "post": true}
+{"fn": "compact_text", "args": ["trailing.src/a/b.ts"], "ok": "trailingsrcabts", "post": true}
+{"fn": "compact_text", "args": ["ab"], "ok": "ab", "post": true}
+{"fn": "compact_text", "args": ["./x/**/*.jsoné"], "ok": "xjsone", "post": true}
+{"fn": "compact_text", "args": ["hello😀"], "ok": "hello", "post": true}
+{"fn": "compact_text", "args": ["hellohello world"], "ok": "hellohelloworld", "post": true}
+{"fn": "compact_text", "args": ["abc.leading"], "ok": "abcleading", "post": true}
+{"fn": "compact_text", "args": ["héllo wörld"], "ok": "helloworld", "post": true}
+{"fn": "compact_text", "args": ["👍🏽 thumbs"], "ok": "thumbs", "post": true}
+{"fn": "compact_text", "args": ["日本語"], "ok": "日本語", "post": true}
+{"fn": "compact_text", "args": ["ılık ırmak"], "ok": "ılıkırmak", "post": true}
+{"fn": "compact_text", "args": ["👨‍👩‍👧 family"], "ok": "family", "post": true}
+{"fn": "compact_text", "args": ["a b"], "ok": "ab", "post": true}
+{"fn": "compact_text", "args": ["a😀b"], "ok": "ab", "post": true}
+{"fn": "compact_text", "args": ["a²b x½ y①"], "ok": "a2bx12y1", "post": true}
+{"fn": "compact_text", "args": ["aⅠb Ⅻ"], "ok": "aibxii", "post": true}
+{"fn": "compact_text", "args": ["a𐐀b 𝐀bc"], "ok": "a𐐨babc", "post": true}
+{"fn": "compact_text", "args": ["कि ٣٤"], "ok": "क٣٤", "post": true}
+{"fn": "compact_text", "args": ["Iı İi"], "ok": "iıii", "post": true}
+{"fn": "compact_text", "args": ["K K k"], "ok": "kkk", "post": true}
+{"fn": "compact_text", "args": ["ſ s S"], "ok": "sss", "post": true}
+{"fn": "compact_text", "args": ["x‍y 👨‍👩‍👧"], "ok": "xy", "post": true}
+{"fn": "compact_text", "args": ["a b c　d"], "ok": "abcd", "post": true}
+{"fn": "compact_text", "args": ["١٢٣ ٤٥"], "ok": "١٢٣٤٥", "post": true}
+{"fn": "compact_text", "args": ["𝟘𝟙 ²³"], "ok": "0123", "post": true}
+{"fn": "compact_text", "args": ["snake_case foo-bar o'neil"], "ok": "snakecasefoobaroneil", "post": true}
+{"fn": "compact_text", "args": ["ǅungla Ǆ"], "ok": "dzungladz", "post": true}
+{"fn": "compact_text", "args": ["one\r\ntwo threefour"], "ok": "onetwothreefour", "post": true}
+{"fn": "compact_text", "args": ["café café"], "ok": "cafecafe", "post": true}
+{"fn": "compact_text", "args": ["ΣΑΣ σας ς"], "ok": "σασσασσ", "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["Hello Worldtab\tseparated", "{name} has {count} items"], "kwargs": {"mode": "Hello Worlda:b:c"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["abc", "key_name-1a..b"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["İstanbultrailing.", "abİstanbul"], "kwargs": {"mode": "src/a/b.ts"}, "ok": null, "post": true}
+{"fn": "match_score", "args": [":", "abc"], "kwargs": {"mode": "a"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a..b", "a:b:"], "kwargs": {"mode": "a:b:c"}, "ok": {"$tuple": [5, {"$float": "1.0"}]}, "post": true}
+{"fn": "match_score", "args": ["hello", "😀"], "kwargs": {"mode": "hello world﻿bom"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["😀", "😀"], "kwargs": {"mode": "a:b:chello"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a😀b😀c", "İstanbul"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ANBUL", "key_name-1İstanbul"], "kwargs": {"mode": "İstanbul"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["﻿bom", "BO"], "kwargs": {}, "ok": {"$tuple": [4, 0.6666666666666666]}, "post": true}
+{"fn": "match_score", "args": ["日本語のテキスト", "ab"], "kwargs": {"mode": "B"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["src/a/b.tsünïcödé", "ΣΊΣΥΦΟΣ"], "kwargs": {"mode": "﻿bom"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["hello world", "hello world"], "kwargs": {"mode": "aa..b"}, "ok": {"$tuple": [5, {"$float": "1.0"}]}, "post": true}
+{"fn": "match_score", "args": ["ße", "abcstraße"], "kwargs": {"mode": "a.b.c"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a:b:c", "a.leading"], "kwargs": {"mode": "ünïcödé"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["Hello World", "abc"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["trailing.emoji 👍🏽 mix", "{name} has {count} itemsa"], "kwargs": {"mode": "abc"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["{name} has {count} items", "a..b"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["HELLO", "ünïcödéline1\nline2"], "kwargs": {"mode": ":"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ünïcödé", "日本語のテキスト"], "kwargs": {"mode": "HELLO"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["d ", "  padded  straße"], "kwargs": {"mode": "hello"}, "ok": null, "post": true}
+{"fn": "match_score", "args": [".leading", "./x/**/*.json"], "kwargs": {"mode": "line1\nline2"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a", "İstanbul"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["hello", "a😀b😀c"], "kwargs": {"mode": "emoji 👍🏽 mix"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["tab\tseparated", "trailing."], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["Hello World", "﻿bom"], "kwargs": {"mode": "tab\tseparated"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["﻿b", "﻿bom"], "kwargs": {"mode": "hello"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["hello", "  padded  "], "kwargs": {"mode": "key_name-1"}, "ok": null, "post": true}
+{"fn": "match_score", "args": [".leading", "﻿bomtab\tseparated"], "kwargs": {"mode": ""}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["hello", "a:b:c"], "kwargs": {"mode": "hello world"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["﻿bom日本語のテキスト", ":"], "kwargs": {"mode": "日本語のテキスト"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["MOJI 👍🏽 MIX", "a😀b😀c"], "kwargs": {"mode": "emoji 👍🏽 mix"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ns:key.path", "key_name-1"], "kwargs": {"mode": "hello"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ünïcödé", "a"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["hello", "hello"], "kwargs": {"mode": "src/a/b.ts"}, "ok": {"$tuple": [5, {"$float": "1.0"}]}, "post": true}
+{"fn": "match_score", "args": ["😀", "﻿bom"], "kwargs": {"mode": "hello world"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["key_name-1", "ΣΊΣΥΦΟΣ"], "kwargs": {"mode": "ΦΟ"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["hello world", "straße"], "kwargs": {"mode": "a"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["İstanbul", "{name} has {count} itemstab\tseparated"], "kwargs": {"mode": "a"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["./x/**/*.json", "key_name-1straße"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["abc", "tab\tseparatedline1\nline2"], "kwargs": {"mode": "key_name-1"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["line1\nline2", "hello world😀"], "kwargs": {"mode": "﻿bom"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["key_name-1", "a..b"], "kwargs": {"mode": "ab"}, "ok": null, "post": true}
+{"fn": "match_score", "args": [".leading", "İstanbul"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ab", "hello"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a😀b😀c", "  padded  "], "kwargs": {"mode": "hello world"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["😀", "😀"], "kwargs": {"mode": "a"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a:b:c", "é"], "kwargs": {"mode": "  padded  "}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["trailing.", "{name} has {count} items"], "kwargs": {"mode": "HELLO"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["", "tab\tseparated"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ns:key.path", "b.ts"], "kwargs": {"mode": "src/a/b.ts"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a.b.c", "  padded  "], "kwargs": {"mode": "ab"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["src/a/b.ts", ".leading😀"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["line1\nline2", "src/a/b.ts日本語のテキスト"], "kwargs": {"mode": "hello"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["tab\tseparateda.b.c", "src/a/b.ts"], "kwargs": {"mode": "emoji 👍🏽 mix"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["😀", "😀"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["H", "HELLO"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["﻿bom", "ünïcödé"], "kwargs": {"mode": "﻿bomtab\tseparated"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a", "日本語のテキスト"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["helloa..b", "abc"], "kwargs": {"mode": "hello"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a..b", "a😀b😀c"], "kwargs": {"mode": ":"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a", "LLO"], "kwargs": {"mode": "Hello World"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ns:key.path", "line1\nline2"], "kwargs": {"mode": "HELLO"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["line1\nl", "line1\nline2"], "kwargs": {"mode": "HELLO"}, "ok": null, "post": true}
+{"fn": "match_score", "args": [":", "trailing."], "kwargs": {"mode": ".leading"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["emoji 👍🏽 mix", "a"], "kwargs": {"mode": "tab\tseparated"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["emoji 👍🏽 mix", "﻿bom"], "kwargs": {"mode": "  padded  "}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a😀b😀c", "hello world"], "kwargs": {"mode": "a:b:c"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["HELLO日本語のテキスト", "﻿bom"], "kwargs": {"mode": "ab"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["aß", "straße"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": [":", "İstanbul"], "kwargs": {"mode": "HELLO"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["hello world", "﻿bom"], "kwargs": {"mode": "a:b:c"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a.b.c", "line1\nline2"], "kwargs": {"mode": "étrailing."}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["./x/**/*.json", ""], "kwargs": {"mode": "straße"}, "ok": null, "post": true}
+{"fn": "match_score", "args": [":", "ab"], "kwargs": {"mode": "a.b.c"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["hello", ".leading"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["é", "﻿bom"], "kwargs": {"mode": "tab\tseparated"}, "ok": null, "post": true}
+{"fn": "match_score", "args": [":", "a😀b😀c"], "kwargs": {"mode": "ΣΊΣΥΦΟΣ"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["héllo wörld", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["👍🏽 thumbs", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["日本語", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["é", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["İstanbul", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straße", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ılık ırmak", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["👨‍👩‍👧 family", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a b", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ΣΊΣΥΦΟΣ", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a😀b", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["﻿bom", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a²b x½ y①", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["aⅠb Ⅻ", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a𐐀b 𝐀bc", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["कि ٣٤", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["Iı İi", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["K K k", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ſ s S", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["x‍y 👨‍👩‍👧", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["a b c　d", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["١٢٣ ٤٥", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["𝟘𝟙 ²³", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["snake_case foo-bar o'neil", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ǅungla Ǆ", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["one\r\ntwo threefour", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["café café", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["ΣΑΣ σας ς", ".leadinga"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "héllo wörld"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "👍🏽 thumbs"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "日本語"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ""], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "é"], "kwargs": {}, "ok": {"$tuple": [2, 0.1]}, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "İstanbul"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "straße"], "kwargs": {}, "ok": {"$tuple": [4, 0.7777777777777778]}, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "ılık ırmak"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "👨‍👩‍👧 family"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "a b"], "kwargs": {}, "ok": {"$tuple": [4, 0.2222222222222222]}, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "ΣΊΣΥΦΟΣ"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "a😀b"], "kwargs": {}, "ok": {"$tuple": [4, 0.2222222222222222]}, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "﻿bom"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "a²b x½ y①"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "aⅠb Ⅻ"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "a𐐀b 𝐀bc"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "कि ٣٤"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "Iı İi"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "K K k"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "ſ s S"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "x‍y 👨‍👩‍👧"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "a b c　d"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "١٢٣ ٤٥"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "𝟘𝟙 ²³"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "snake_case foo-bar o'neil"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "ǅungla Ǆ"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "one\r\ntwo threefour"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "café café"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", "ΣΑΣ σας ς"], "kwargs": {}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "héllo wörld"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "👍🏽 thumbs"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "日本語"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": ""}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "é"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "İstanbul"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "straße"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "ılık ırmak"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "👨‍👩‍👧 family"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "a b"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "ΣΊΣΥΦΟΣ"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "a😀b"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "﻿bom"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "a²b x½ y①"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "aⅠb Ⅻ"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "a𐐀b 𝐀bc"}, "ok": null, "post": true}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "कि ٣٤"}, "ok": null, "post": true}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["a😀b😀c", "C"], "kwargs": {"mode": "emoji 👍🏽 mixkey_name-1"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["", "a😀b😀c"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["y.p", "ns:key.path"], "kwargs": {"mode": "ünïcödé"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["trailing.", "iling"], "kwargs": {"mode": "emoji 👍🏽 mix:"}, "ok": true, "post": true}
+{"fn": "matches", "args": [":", {"$undefined": true}], "kwargs": {"mode": "straßekey_name-1"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["key_name-1", {"$undefined": true}], "kwargs": {"mode": "é"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["LLO", "hello"], "kwargs": {"mode": "HELLO"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["{name} has {count} items", "hello"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["HELLOHello World", "tab\tseparated{name} has {count} items"], "kwargs": {"mode": "T"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["abc", "a:b:c"], "kwargs": {"mode": "ns:key.pathtrailing."}, "ok": true, "post": true}
+{"fn": "matches", "args": ["llo ", ".leading"], "kwargs": {"mode": "hello world"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["abkey_name-1", {"$undefined": true}], "kwargs": {"mode": "ΣΊΣΥΦΟΣ"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["ns:key.path", "{name} has {count} items"], "kwargs": {"mode": "a:b:c"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["a.b.c", "ΣΊΣΥΦΟΣ"], "kwargs": {"mode": "tab\tseparated"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["straße", {"$undefined": true}], "kwargs": {}, "ok": true, "post": true}
+{"fn": "matches", "args": ["Hello WorldΣΊΣΥΦΟΣ", {"$undefined": true}], "kwargs": {"mode": "{name} has {count} itemshello world"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["src/a/b.ts", "emoji 👍🏽 mixHello World"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["./x/**/*.jsona", {"$undefined": true}], "kwargs": {}, "ok": true, "post": true}
+{"fn": "matches", "args": ["ΣΊΣΥΦΟΣ", {"$undefined": true}], "kwargs": {"mode": "İstanbul日本語のテキスト"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["src/a/b.tsΣΊΣΥΦΟΣ", "src/a/b.ts"], "kwargs": {"mode": "Hello World{name} has {count} items"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["  padded  ", "emoji 👍🏽 mix"], "kwargs": {"mode": "ns:key.path"}, "ok": false, "post": true}
+{"fn": "matches", "args": [":", "abc"], "kwargs": {"mode": "key_name-1"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["ns:key.path", "ns:key.path"], "kwargs": {"mode": "İstanbul"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["abc", {"$undefined": true}], "kwargs": {"mode": "tab\tseparated"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["straße", "a:b:c"], "kwargs": {"mode": ":c"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["key_name-1", "he"], "kwargs": {"mode": "hello"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["src/a/b.ts", {"$undefined": true}], "kwargs": {}, "ok": true, "post": true}
+{"fn": "matches", "args": ["straße", "aße"], "kwargs": {"mode": "Hello World"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["ünïcödé", "{name} has {count} items"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["ns:key.path", "hellosrc/a/b.ts"], "kwargs": {"mode": "straße"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["ΣΊΣΥΦΟΣ", "trailing."], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["日本語のテキスト", "tab\tseparated"], "kwargs": {"mode": ".leading😀"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["A", "a"], "kwargs": {}, "ok": true, "post": true}
+{"fn": "matches", "args": ["tab\tseparatedstraße", {"$undefined": true}], "kwargs": {}, "ok": true, "post": true}
+{"fn": "matches", "args": ["a:b:c", "a..b"], "kwargs": {"mode": ".leading"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["abc", ".leadinga..b"], "kwargs": {"mode": "a.b.c"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["hello world.leading", "./x/**/*.json"], "kwargs": {"mode": "o"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["İstanbul", "src/a/b.tsa😀b😀c"], "kwargs": {"mode": "a😀b😀c"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["a..b", "a.b.c"], "kwargs": {"mode": "trailing.İstanbul"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["straße", "a日本語のテキスト"], "kwargs": {"mode": "a:b:c"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["hellotab\tseparated", "pa"], "kwargs": {}, "ok": true, "post": true}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "ns:key.patha..b"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["😀", "ünïcödé"], "kwargs": {"mode": "ns:key.pathstraße"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["{name} has {count} items", "line1\nline2Hello World"], "kwargs": {"mode": "ns:key.path"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["a.b.ca..b", {"$undefined": true}], "kwargs": {"mode": "line1\nline2"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["İstanbul", {"$undefined": true}], "kwargs": {"mode": "src/a/b.tsline1\nline2"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["ab", "日本語のテキスト"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["abc", ":hello"], "kwargs": {"mode": ":"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["straße", "./x/**/*.json"], "kwargs": {"mode": "trailing."}, "ok": false, "post": true}
+{"fn": "matches", "args": ["ΊΣΥΦ", "ΣΊΣΥΦΟΣ"], "kwargs": {"mode": "abc  padded  "}, "ok": false, "post": true}
+{"fn": "matches", "args": ["a😀b😀c", "trailing."], "kwargs": {"mode": "a.b.c"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["ns:key.path", "emoji 👍🏽 mix"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["キス", "日本語のテキスト"], "kwargs": {"mode": "{name} has {count} items"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["a😀b😀c", "a😀b😀c{name} has {count} items"], "kwargs": {"mode": "ns:key.pathhello world"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["a:b:c日本語のテキスト", "HELLO"], "kwargs": {"mode": "😀"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["tab\tseparated", "./x/**/*.json"], "kwargs": {"mode": "a.b.c"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["e-1", "ékey_name-1"], "kwargs": {"mode": "emoji 👍🏽 mix"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["{name} has {count} items", "İstanbul"], "kwargs": {"mode": "a.b.cns:key.path"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["﻿bom", ".leading"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["İstanbul", "ANBU"], "kwargs": {"mode": "tab\tseparated"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["n", {"$undefined": true}], "kwargs": {"mode": "ünïcödé"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["a:b:c", "a😀b😀c"], "kwargs": {"mode": "tab\tseparated"}, "ok": true, "post": true}
+{"fn": "matches", "args": [":", "a:b:c"], "kwargs": {"mode": "  padded  é"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["straße", {"$undefined": true}], "kwargs": {"mode": "line1\nline2ns:key.path"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["src/a/b.ts", "hello world"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["é", "emoji 👍🏽 mix"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["key_name-1", "ns:key.pathİstanbul"], "kwargs": {"mode": "{name} has {count} items"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["a😀b😀cline1\nline2", "Hello World"], "kwargs": {"mode": "abckey_name-1"}, "ok": false, "post": true}
+{"fn": "matches", "args": [".", "a.b.c"], "kwargs": {"mode": "a..b"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["HELLO", "trailing."], "kwargs": {"mode": "emoji 👍🏽 mix"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["a:b:c", "abc"], "kwargs": {}, "ok": true, "post": true}
+{"fn": "matches", "args": ["./x/**/*.json", "İstanbul"], "kwargs": {"mode": "tab\tseparated"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["hello world", "a:b:c"], "kwargs": {"mode": "tab\tseparatedİstanbul"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["﻿bom", "tab\tseparated"], "kwargs": {}, "ok": false, "post": true}
+{"fn": "matches", "args": ["line1\nline2", {"$undefined": true}], "kwargs": {"mode": "a:b:cab"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["é", {"$undefined": true}], "kwargs": {"mode": "ab"}, "ok": true, "post": true}
+{"fn": "matches", "args": ["abc", "tab\tseparated"], "kwargs": {"mode": "a..b"}, "ok": false, "post": true}
+{"fn": "matches", "args": ["hello worlda.b.c", "src/a/b.ts"], "kwargs": {"mode": "Hello Worlda"}, "ok": false, "post": true}
+{"fn": "normalize_text", "args": ["aaaa"], "ok": "aaaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["aaaaa"], "ok": "aaaaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["aaa"], "ok": "aaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["aa"], "ok": "aa", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["aaaaaa"], "ok": "aaaaaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["éééé"], "ok": "eeee", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["ééé"], "ok": "eee", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["ééééé"], "ok": "eeeee", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["éé"], "ok": "ee", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["é"], "ok": "e", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["trai"], "ok": "trai", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["trail"], "ok": "trail", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["tra"], "ok": "tra", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["tr"], "ok": "tr", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["traili"], "ok": "traili", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["t"], "ok": "t", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["Hell"], "ok": "hell", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["Hello"], "ok": "hello", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["Hel"], "ok": "hel", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["He"], "ok": "he", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["Hello "], "ok": "hello", "post": true,"from":{"source":"boundary"}}
+{"fn": "normalize_text", "args": ["H"], "ok": "h", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["hell"], "ok": "hell", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["hel"], "ok": "hel", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["he"], "ok": "he", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["helloh"], "ok": "helloh", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["h"], "ok": "h", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["éééé"], "ok": "eeee", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["ééé"], "ok": "eee", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["ééééé"], "ok": "eeeee", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["éé"], "ok": "ee", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["é"], "ok": "e", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["aaaa"], "ok": "aaaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["aaaaa"], "ok": "aaaaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["aaa"], "ok": "aaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["aa"], "ok": "aa", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["aaaaaa"], "ok": "aaaaaa", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["abca"], "ok": "abca", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["abcab"], "ok": "abcab", "post": true,"from":{"source":"boundary"}}
+{"fn": "compact_text", "args": ["abcabc"], "ok": "abcabc", "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aaaa", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aaaaa", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aaa", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".lea"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".lead"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".le"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "aaaa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "aaaaa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "aaa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aa", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".l"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "aa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["a", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", "."], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "a"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aaaaaa", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadi"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "aaaaaa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["éééé", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", "éééé"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "éééé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["ééé", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", "ééé"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "ééé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["é", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", "é"], "kwargs": {}, "ok": {"$tuple": [2, 0.1]}, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "é"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["ééééé", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", "ééééé"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "ééééé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["éé", ".leadinga"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", "éé"], "kwargs": {}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["straßea..b", ".leadinga"], "kwargs": {"mode": "éé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aaaa", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aaaaa", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aaa", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELL"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HEL"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "aaaa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "aaaaa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "aaa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aa", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HE"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "aa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["a", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "H"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", ""], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "a"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": ""}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["aaaaaa", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "aaaaaa"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["éééé", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "éééé"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "éééé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["ééé", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "ééé"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "ééé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["é", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "é"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "é"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["ééééé", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "ééééé"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "ééééé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["éé", "HELLO  padded  "], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "éé"], "kwargs": {"mode": "İstanbulünïcödé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["﻿bom", "HELLO  padded  "], "kwargs": {"mode": "éé"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["Hell", "{name} has {count} items"], "kwargs": {"mode": "Hello Worlda:b:c"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["Hello", "{name} has {count} items"], "kwargs": {"mode": "Hello Worlda:b:c"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["Hel", "{name} has {count} items"], "kwargs": {"mode": "Hello Worlda:b:c"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["Hello Worldtab\tseparated", "{nam"], "kwargs": {"mode": "Hello Worlda:b:c"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["Hello Worldtab\tseparated", "{name"], "kwargs": {"mode": "Hello Worlda:b:c"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["Hello Worldtab\tseparated", "{na"], "kwargs": {"mode": "Hello Worlda:b:c"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["Hello Worldtab\tseparated", "{name} has {count} items"], "kwargs": {"mode": "Hell"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "match_score", "args": ["Hello Worldtab\tseparated", "{name} has {count} items"], "kwargs": {"mode": "Hello"}, "ok": null, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaaa", "é"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaaaa", "é"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaa", "é"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "aaaa"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "aaaaa"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "aaa"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "aaaa"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "aaaaa"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "aaa"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aa", "é"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "aa"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "aa"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaaaaa", "é"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "aaaaaa"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "aaaaaa"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["a", "é"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "a"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "a"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["", "é"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", ""], "kwargs": {}, "ok": true, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": ""}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["éééé", "é"], "kwargs": {}, "ok": true, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "éééé"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "éééé"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["ééé", "é"], "kwargs": {}, "ok": true, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "ééé"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "ééé"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["ééééé", "é"], "kwargs": {}, "ok": true, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "ééééé"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "ééééé"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["éé", "é"], "kwargs": {}, "ok": true, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "éé"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "éé"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["é", "é"], "kwargs": {}, "ok": true, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["́", "é"], "kwargs": {"mode": "é"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaaa", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaaaa", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaa", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "aaaa"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "aaaaa"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "aaa"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "Hell"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "Hello"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "Hel"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aa", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "aa"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "He"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaaaaa", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "aaaaaa"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "Hello "}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["a", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "a"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "H"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", ""], "kwargs": {"mode": "Hello World"}, "ok": true, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": ""}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["éééé", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "éééé"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "éééé"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["ééé", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "ééé"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "ééé"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["ééééé", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "ééééé"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "ééééé"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["éé", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "éé"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "éé"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["é", "straßea"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "é"], "kwargs": {"mode": "Hello World"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["﻿bom", "straßea"], "kwargs": {"mode": "é"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaaa", "C"], "kwargs": {"mode": "emoji 👍🏽 mixkey_name-1"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaaaa", "C"], "kwargs": {"mode": "emoji 👍🏽 mixkey_name-1"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aaa", "C"], "kwargs": {"mode": "emoji 👍🏽 mixkey_name-1"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["a😀b😀c", "CCCC"], "kwargs": {"mode": "emoji 👍🏽 mixkey_name-1"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["a😀b😀c", "CCCCC"], "kwargs": {"mode": "emoji 👍🏽 mixkey_name-1"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["a😀b😀c", "CCC"], "kwargs": {"mode": "emoji 👍🏽 mixkey_name-1"}, "ok": false, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["a😀b😀c", "C"], "kwargs": {"mode": "aaaa"}, "ok": true, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["a😀b😀c", "C"], "kwargs": {"mode": "aaaaa"}, "ok": true, "post": true,"from":{"source":"boundary"}}
+{"fn": "matches", "args": ["aa", "a"], "kwargs": {}, "ok": true, "post": true,"from":{"source":"search"}}
+{"fn": "match_score", "args": ["ab", "a"], "kwargs": {}, "ok": {"$tuple": [2, 0.5]}, "post": true,"from":{"source":"search"}}
+{"fn": "match_score", "args": ["ab", "a..b"], "kwargs": {}, "ok": {"$tuple": [4, {"$float": "1.0"}]}, "post": true,"from":{"source":"search"}}
+{"fn": "matches", "args": ["ns:key.path", "a"], "kwargs": {}, "ok": true, "post": true,"from":{"source":"search"}}
+{"fn": "match_score", "args": ["helloa..b", "hello"], "kwargs": {}, "ok": {"$tuple": [4, 0.7142857142857143]}, "post": true,"from":{"source":"search"}}
+{"fn": "match_score", "args": ["a.b.c", "a b c　d"], "kwargs": {}, "ok": {"$tuple": [1, 0.8571428571428571]}, "post": true,"from":{"source":"search"}}
+{"fn": "match_score", "args": ["straßea..b", "a b c　d"], "kwargs": {"mode": "éé"}, "ok": null, "post": true,"from":{"source":"search"}}
+{"fn": "matches", "args": ["İstanbul", "ANBU"], "kwargs": {"mode": "Hello Worlda"}, "ok": true, "post": true,"from":{"source":"search"}}
+{"fn": "match_score", "args": ["src/a/b.tsünïcödé", "a b c　d"], "kwargs": {"mode": "﻿bom"}, "ok": null, "post": true,"from":{"source":"search"}}
+{"fn": "match_score", "args": [".leading", ".leadinga"], "kwargs": {"mode": "👨‍👩‍👧 family"}, "ok": {"$tuple": [1, 0.9333333333333333]}, "post": true,"from":{"source":"search"}}
+{"fn": "match_score", "args": [".leading", ".leadinga"], "kwargs": {}, "ok": {"$tuple": [1, 0.9333333333333333]}, "post": true,"from":{"source":"search"}}
+{"fn": "match_score", "args": ["﻿bom", "BO"], "kwargs": {"mode": "key_name-1"}, "ok": {"$tuple": [4, 0.6666666666666666]}, "post": true,"from":{"source":"search"}}

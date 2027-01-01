@@ -19,6 +19,8 @@ class FakeRepository implements OpenStreamRepository {
     required bool selected,
   }) async {}
   @override
+  Future<api.MediaDto?> resolve(api.SearchItemDto item) async => null;
+  @override
   Future<api.SearchResponseDto> search(String query, int? year) async =>
       const api.SearchResponseDto(results: [], coverage: [], truncated: false);
 }

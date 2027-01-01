@@ -18,6 +18,12 @@ semver = { version = "1", features = ["serde"] }
 
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "fs"] }
 
+regex = "1"
+scraper = "0.24"
+url = "2"
+unicode-normalization = "0.1"
+unicode-casefold = "0.2"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 

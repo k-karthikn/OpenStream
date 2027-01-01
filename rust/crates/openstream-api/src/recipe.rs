@@ -64,6 +64,14 @@ pub enum Setting {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum RecipeStep {
+    Record {
+        fields: BTreeMap<String, String>,
+        output: String,
+    },
+    ParseJson {
+        input: String,
+        output: String,
+    },
     Url {
         template: String,
         output: String,

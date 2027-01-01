@@ -54,6 +54,38 @@ impl Runtime {
         })
     }
 
+    pub fn resolve_source(
+        &self,
+        result: &crate::api::SearchResult,
+    ) -> ExtResult<(
+        std::sync::Arc<dyn crate::api::SearchProvider>,
+        ExtensionContext,
+    )> {
+        let (extension_id, provider_id) = result
+            .source
+            .split_once('/')
+            .ok_or_else(|| ExtError::Extension("Unknown search source".into()))?;
+        let entry = self
+            .entries
+            .get(extension_id)
+            .ok_or_else(|| ExtError::Extension("Unknown extension".into()))?;
+        let provider = entry
+            .registry
+            .search(provider_id)
+            .ok_or_else(|| ExtError::Extension("Unknown provider".into()))?
+            .clone();
+        let mut settings = entry.manifest.settings.clone();
+        if let Some(overrides) = self.config.extensions.get(extension_id) {
+            settings.extend(overrides.clone());
+        }
+        let context = ExtensionContext {
+            settings,
+            data_dir: self.paths.data.join(extension_id),
+            cache_dir: self.paths.cache.join(extension_id),
+        };
+        Ok((provider, context))
+    }
+
     pub fn search_sources(&self) -> Vec<SearchSource> {
         let mut sources = Vec::new();
         for (manifest, state) in self.extensions() {

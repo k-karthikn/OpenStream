@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": "^1.0",
+  "minAppVersion": "0.1.0",
+  "id": "fixture",
+  "name": "Fixture",
+  "version": "1.0.0",
+  "description": "Offline catalogue",
+  "permissions": {"hosts": ["example.invalid"]},
+  "search": [
+    {"op": "url", "template": "https://example.invalid/catalogue", "output": "url"},
+    {"op": "fetch", "input": "url", "format": "html", "output": "page"},
+    {"op": "select", "input": "page", "selector": "a", "attribute": "href", "output": "links"},
+    {"op": "select", "input": "page", "selector": "a", "output": "titles"},
+    {"op": "record", "fields": {"title": "{titles}", "url": "{links}", "source": "fixture", "score": "1.0"}, "output": "records"},
+    {"op": "emit_results", "input": "records"}
+  ],
+  "resolve": [
+    {"op": "record", "fields": {"title": "{title}", "url": "{url}"}, "output": "media"},
+    {"op": "emit_media", "input": "media", "kind": "stream"}
+  ]
+}

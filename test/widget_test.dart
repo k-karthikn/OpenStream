@@ -121,7 +121,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'Example');
     await tester.tap(find.text('Search').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Example'));
+    await tester.tap(find.widgetWithText(ListTile, 'Example'));
     await tester.pumpAndSettle();
     expect(find.text('Release'), findsOneWidget);
     await tester.tap(find.text('1080p'));

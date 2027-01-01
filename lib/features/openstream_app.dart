@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
 import '../data/openstream_repository.dart';
 import '../src/rust/api.dart' as api;
+import 'result_filters.dart';
 
 class OpenStreamApp extends StatefulWidget {
   const OpenStreamApp({super.key, required this.repository});
@@ -24,6 +25,12 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
   bool _loading = false;
   String? _error;
   String _filter = '';
+  String? _sourceFilter;
+  int? _yearFilter;
+  ResultSort _sort = ResultSort.relevance;
+  String _submittedQuery = '';
+  int _searchGeneration = 0;
+  final _filterController = TextEditingController();
   String? _managed;
   final _query = TextEditingController();
   final _navigator = GlobalKey<NavigatorState>();
@@ -37,6 +44,7 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
   @override
   void dispose() {
     _query.dispose();
+    _filterController.dispose();
     super.dispose();
   }
 
@@ -59,27 +67,37 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
     final query = _query.text.trim();
     if (query.isEmpty) return;
     _navigator.currentState!.pop();
+    final generation = ++_searchGeneration;
     setState(() {
       _loading = true;
       _error = null;
+      _submittedQuery = query;
     });
     try {
       final result = await widget.repository.search(query, null);
-      if (mounted) {
+      if (mounted && generation == _searchGeneration) {
         setState(() {
           _results = result;
           _filter = '';
+          _filterController.clear();
+          _sourceFilter = null;
+          _yearFilter = null;
+          _sort = ResultSort.relevance;
         });
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _error = error.toString());
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   void _openSearch() {
-    _query.clear();
+    _query.text = _submittedQuery;
     showDialog<void>(
       context: _navigator.currentContext!,
       builder: (context) => AlertDialog(
@@ -423,14 +441,17 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
   );
 
   Widget _mainPane(StreamColors colors) {
-    final items =
-        _results?.results
-            .where(
-              (item) =>
-                  item.title.toLowerCase().contains(_filter.toLowerCase()),
-            )
-            .toList() ??
-        [];
+    final all = _results?.results ?? [];
+    final items = filterResults(
+      all,
+      text: _filter,
+      source: _sourceFilter,
+      year: _yearFilter,
+      sort: _sort,
+    );
+    final sources = all.map((e) => e.source).toSet().toList()..sort();
+    final years = all.map((e) => e.year).whereType<int>().toSet().toList()
+      ..sort((a, b) => b.compareTo(a));
     return Stack(
       children: [
         if (_loading)
@@ -460,8 +481,6 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
               ],
             ),
           )
-        else if (items.isEmpty)
-          const Center(child: Text('No results found'))
         else
           Center(
             child: ConstrainedBox(
@@ -470,26 +489,160 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(16),
-                    child: TextField(
-                      decoration: const InputDecoration(
-                        hintText: 'Filter results',
-                        prefixIcon: Icon(Icons.filter_list),
-                      ),
-                      onChanged: (value) => setState(() => _filter = value),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _submittedQuery,
+                                style: Theme.of(context).textTheme.titleLarge,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _openSearch,
+                              child: const Text('Edit'),
+                            ),
+                          ],
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            PopupMenuButton<String>(
+                              tooltip: 'Filter by source',
+                              initialValue: _sourceFilter ?? '',
+                              onSelected: (value) => setState(
+                                () => _sourceFilter = value.isEmpty
+                                    ? null
+                                    : value,
+                              ),
+                              itemBuilder: (_) => [
+                                const PopupMenuItem(
+                                  value: '',
+                                  child: Text('All sources'),
+                                ),
+                                for (final source in sources)
+                                  PopupMenuItem(
+                                    value: source,
+                                    child: Text(source),
+                                  ),
+                              ],
+                              child: Chip(
+                                label: Text(_sourceFilter ?? 'All sources'),
+                              ),
+                            ),
+                            PopupMenuButton<int>(
+                              tooltip: 'Filter by year',
+                              onSelected: (value) => setState(
+                                () => _yearFilter = value == 0 ? null : value,
+                              ),
+                              itemBuilder: (_) => [
+                                const PopupMenuItem(
+                                  value: 0,
+                                  child: Text('Any year'),
+                                ),
+                                for (final year in years)
+                                  PopupMenuItem(
+                                    value: year,
+                                    child: Text('$year'),
+                                  ),
+                              ],
+                              child: Chip(
+                                label: Text(
+                                  _yearFilter?.toString() ?? 'Any year',
+                                ),
+                              ),
+                            ),
+                            PopupMenuButton<ResultSort>(
+                              tooltip: 'Sort results',
+                              initialValue: _sort,
+                              onSelected: (value) =>
+                                  setState(() => _sort = value),
+                              itemBuilder: (_) => [
+                                for (final sort in ResultSort.values)
+                                  PopupMenuItem(
+                                    value: sort,
+                                    child: Text(sort.name),
+                                  ),
+                              ],
+                              child: Chip(label: Text('Sort: ${_sort.name}')),
+                            ),
+                            if (_sourceFilter != null ||
+                                _yearFilter != null ||
+                                _sort != ResultSort.relevance ||
+                                _filter.isNotEmpty)
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  _sourceFilter = null;
+                                  _yearFilter = null;
+                                  _sort = ResultSort.relevance;
+                                  _filter = '';
+                                  _filterController.clear();
+                                }),
+                                child: const Text('Clear filters'),
+                              ),
+                          ],
+                        ),
+                        TextField(
+                          controller: _filterController,
+                          decoration: InputDecoration(
+                            hintText: 'Filter results',
+                            prefixIcon: const Icon(Icons.filter_list),
+                            suffixIcon: _filter.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Clear filter',
+                                    onPressed: () => setState(() {
+                                      _filter = '';
+                                      _filterController.clear();
+                                    }),
+                                    icon: const Icon(Icons.clear),
+                                  ),
+                          ),
+                          onChanged: (value) => setState(() => _filter = value),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text('${items.length} results'),
+                        ),
+                      ],
                     ),
                   ),
                   Expanded(
-                    child: ListView.builder(
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final item = items[index];
-                        return ListTile(
-                          title: Text(item.title),
-                          subtitle: Text(item.source),
-                          onTap: () => _resolve(item),
-                        );
-                      },
-                    ),
+                    child: items.isEmpty
+                        ? Center(
+                            child: Text(
+                              all.isEmpty
+                                  ? 'No results found'
+                                  : 'No results match your filters',
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: items.length,
+                            itemBuilder: (context, index) {
+                              final item = items[index];
+                              return ListTile(
+                                title: Text(item.title),
+                                leading: CircleAvatar(
+                                  child: Text(
+                                    item.title.isEmpty
+                                        ? '?'
+                                        : item.title[0].toUpperCase(),
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  [
+                                    if (item.year != null) '${item.year}',
+                                    item.source,
+                                  ].join(' · '),
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => _resolve(item),
+                              );
+                            },
+                          ),
                   ),
                 ],
               ),

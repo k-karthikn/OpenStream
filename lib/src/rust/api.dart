@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `flow_dto`, `to_dto`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `FlowSession`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<void> initialize({
   required String data,
@@ -88,6 +88,26 @@ class ChoiceDto {
           runtimeType == other.runtimeType &&
           id == other.id &&
           label == other.label;
+}
+
+class CoverageDto {
+  final String source;
+  final String status;
+  final String? message;
+
+  const CoverageDto({required this.source, required this.status, this.message});
+
+  @override
+  int get hashCode => source.hashCode ^ status.hashCode ^ message.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CoverageDto &&
+          runtimeType == other.runtimeType &&
+          source == other.source &&
+          status == other.status &&
+          message == other.message;
 }
 
 class DownloadDto {
@@ -257,7 +277,7 @@ class SearchItemDto {
 
 class SearchResponseDto {
   final List<SearchItemDto> results;
-  final List<String> coverage;
+  final List<CoverageDto> coverage;
   final bool truncated;
 
   const SearchResponseDto({

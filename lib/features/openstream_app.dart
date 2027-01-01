@@ -152,6 +152,34 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
     );
   }
 
+  void _coverageDialog() {
+    final coverage = _results?.coverage ?? [];
+    showDialog<void>(
+      context: _navigator.currentContext!,
+      builder: (context) => AlertDialog(
+        title: const Text('Search sources'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final item in coverage)
+                ListTile(
+                  title: Text(item.source),
+                  subtitle: Text(item.message ?? item.status),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _load() async {
     try {
       final settings = await widget.repository.settings();
@@ -718,7 +746,18 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
                         ),
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Text('${items.length} results'),
+                          child: Row(
+                            children: [
+                              Text('${items.length} results'),
+                              if (_results!.coverage.isNotEmpty)
+                                TextButton(
+                                  onPressed: _coverageDialog,
+                                  child: Text(
+                                    'Sources (${_results!.coverage.length})',
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

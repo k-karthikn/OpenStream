@@ -97,16 +97,29 @@ impl Runtime {
     }
 
     pub fn search_sources(&self) -> Vec<SearchSource> {
+        self.search_plan().0
+    }
+
+    /// Build one search plan for selected extensions, expanding aggregates
+    /// without querying the same dependency twice.
+    pub fn search_plan(&self) -> (Vec<SearchSource>, Vec<Coverage>) {
         let mut sources = Vec::new();
+        let mut errors = Vec::new();
+        let mut visited = BTreeSet::new();
+        let mut visiting = BTreeSet::new();
         for (manifest, state) in self.extensions() {
             if !state.enabled || !state.selected {
                 continue;
             }
-            if let Some(entry) = self.entries.get(&manifest.id) {
-                self.append_sources(entry, &mut sources);
-            }
+            self.collect_dependencies(
+                &manifest.id,
+                &mut visiting,
+                &mut visited,
+                &mut sources,
+                &mut errors,
+            );
         }
-        sources
+        (sources, errors)
     }
 
     fn append_sources(&self, entry: &Entry, sources: &mut Vec<SearchSource>) {
@@ -209,14 +222,18 @@ impl Runtime {
     }
 
     pub async fn search(&self, query: &str, year: Option<u16>) -> SearchResponse {
-        search::search(
-            self.search_sources(),
+        let (sources, errors) = self.search_plan();
+        let mut response = search::search(
+            sources,
             query,
             year,
             self.config.search_limit,
             Duration::from_secs(15),
         )
-        .await
+        .await;
+        response.coverage.extend(errors);
+        response.coverage.sort_by(|a, b| a.source.cmp(&b.source));
+        response
     }
 }
 

@@ -155,3 +155,45 @@ async fn nested_aggregates_deduplicate_and_report_cycles() -> Result<(), Box<dyn
     );
     Ok(())
 }
+
+#[tokio::test]
+async fn selected_aggregate_includes_unselected_dependencies_once()
+-> Result<(), Box<dyn std::error::Error>> {
+    use openstream_core::config::ExtensionState;
+    let mut runtime = Runtime::new(
+        Config::default(),
+        AppPaths {
+            data: Default::default(),
+            cache: Default::default(),
+            downloads: Default::default(),
+        },
+    );
+    runtime.register(&fixture("good", false))?;
+    runtime.register(&aggregate("group", &["good"])?)?;
+    runtime.config.extension_states.insert(
+        "good".into(),
+        ExtensionState {
+            enabled: true,
+            selected: false,
+        },
+    );
+    let response = runtime.search("Example", None).await;
+    assert_eq!(response.results.len(), 1);
+    runtime.config.extension_states.clear();
+    let response = runtime.search("Example", None).await;
+    assert_eq!(response.coverage.len(), 1);
+    runtime.config.extension_states.insert(
+        "good".into(),
+        ExtensionState {
+            enabled: false,
+            selected: false,
+        },
+    );
+    let response = runtime.search("Example", None).await;
+    assert!(response.results.is_empty());
+    assert!(matches!(
+        response.coverage[0].status,
+        CoverageStatus::Error(_)
+    ));
+    Ok(())
+}

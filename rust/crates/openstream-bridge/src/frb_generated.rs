@@ -530,6 +530,20 @@ impl SseDecode for crate::api::ChoiceDto {
     }
 }
 
+impl SseDecode for crate::api::CoverageDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_source = <String>::sse_decode(deserializer);
+        let mut var_status = <String>::sse_decode(deserializer);
+        let mut var_message = <Option<String>>::sse_decode(deserializer);
+        return crate::api::CoverageDto {
+            source: var_source,
+            status: var_status,
+            message: var_message,
+        };
+    }
+}
+
 impl SseDecode for crate::api::DownloadDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -586,18 +600,6 @@ impl SseDecode for crate::api::FlowDto {
     }
 }
 
-impl SseDecode for Vec<String> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = Vec::with_capacity(len_ as usize);
-        for idx_ in 0..len_ {
-            ans_.push(<String>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
 impl SseDecode for Vec<crate::api::ChoiceDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -605,6 +607,18 @@ impl SseDecode for Vec<crate::api::ChoiceDto> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::ChoiceDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::CoverageDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::CoverageDto>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -738,7 +752,7 @@ impl SseDecode for crate::api::SearchResponseDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_results = <Vec<crate::api::SearchItemDto>>::sse_decode(deserializer);
-        let mut var_coverage = <Vec<String>>::sse_decode(deserializer);
+        let mut var_coverage = <Vec<crate::api::CoverageDto>>::sse_decode(deserializer);
         let mut var_truncated = <bool>::sse_decode(deserializer);
         return crate::api::SearchResponseDto {
             results: var_results,
@@ -855,6 +869,23 @@ impl flutter_rust_bridge::IntoDart for crate::api::ChoiceDto {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::ChoiceDto {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::ChoiceDto> for crate::api::ChoiceDto {
     fn into_into_dart(self) -> crate::api::ChoiceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CoverageDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.source.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.message.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::CoverageDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CoverageDto> for crate::api::CoverageDto {
+    fn into_into_dart(self) -> crate::api::CoverageDto {
         self
     }
 }
@@ -1011,6 +1042,15 @@ impl SseEncode for crate::api::ChoiceDto {
     }
 }
 
+impl SseEncode for crate::api::CoverageDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.source, serializer);
+        <String>::sse_encode(self.status, serializer);
+        <Option<String>>::sse_encode(self.message, serializer);
+    }
+}
+
 impl SseEncode for crate::api::DownloadDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1045,22 +1085,22 @@ impl SseEncode for crate::api::FlowDto {
     }
 }
 
-impl SseEncode for Vec<String> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <String>::sse_encode(item, serializer);
-        }
-    }
-}
-
 impl SseEncode for Vec<crate::api::ChoiceDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::ChoiceDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::CoverageDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::CoverageDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -1169,7 +1209,7 @@ impl SseEncode for crate::api::SearchResponseDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<crate::api::SearchItemDto>>::sse_encode(self.results, serializer);
-        <Vec<String>>::sse_encode(self.coverage, serializer);
+        <Vec<crate::api::CoverageDto>>::sse_encode(self.coverage, serializer);
         <bool>::sse_encode(self.truncated, serializer);
     }
 }

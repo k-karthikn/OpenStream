@@ -108,13 +108,31 @@ pub fn save_settings(path: String, settings: SettingsDto) -> Result<(), String> 
         "gold" => Accent::Gold,
         _ => return Err("Unknown accent".into()),
     };
-    let mut config = Config::load(Path::new(&path)).map_err(|error| error.to_string())?;
+    let mut runtime = RUNTIME
+        .get()
+        .map(|runtime| runtime.lock().map_err(|error| error.to_string()))
+        .transpose()?;
+    let is_runtime_path = runtime
+        .as_ref()
+        .is_some_and(|runtime| runtime.paths.data.join("settings.json") == Path::new(&path));
+    let mut config = if is_runtime_path {
+        runtime
+            .as_ref()
+            .map(|runtime| runtime.config.clone())
+            .ok_or("Not initialized")?
+    } else {
+        Config::load(Path::new(&path)).map_err(|error| error.to_string())?
+    };
     config.theme = theme;
     config.accent = accent;
     config.search_limit = settings.search_limit as usize;
     config
         .save(Path::new(&path))
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+    if is_runtime_path && let Some(runtime) = runtime.as_mut() {
+        runtime.config = config;
+    }
+    Ok(())
 }
 
 fn to_dto(config: Config) -> SettingsDto {
@@ -150,20 +168,27 @@ pub struct SearchItemDto {
 }
 
 #[derive(Debug, Clone)]
+pub struct CoverageDto {
+    pub source: String,
+    pub status: String,
+    pub message: Option<String>,
+}
+
+#[derive(Debug, Clone)]
 pub struct SearchResponseDto {
     pub results: Vec<SearchItemDto>,
-    pub coverage: Vec<String>,
+    pub coverage: Vec<CoverageDto>,
     pub truncated: bool,
 }
 
 /// Search the currently selected providers.
 pub async fn search(query: String, year: Option<u16>, limit: u32) -> SearchResponseDto {
-    let sources = RUNTIME
+    let (sources, errors) = RUNTIME
         .get()
         .and_then(|runtime| runtime.lock().ok())
-        .map(|runtime| runtime.search_sources())
+        .map(|runtime| runtime.search_plan())
         .unwrap_or_default();
-    let response = openstream_core::search::search(
+    let mut response = openstream_core::search::search(
         sources,
         &query,
         year,
@@ -171,6 +196,8 @@ pub async fn search(query: String, year: Option<u16>, limit: u32) -> SearchRespo
         Duration::from_secs(15),
     )
     .await;
+    response.coverage.extend(errors);
+    response.coverage.sort_by(|a, b| a.source.cmp(&b.source));
     SearchResponseDto {
         results: response
             .results
@@ -185,7 +212,19 @@ pub async fn search(query: String, year: Option<u16>, limit: u32) -> SearchRespo
         coverage: response
             .coverage
             .into_iter()
-            .map(|item| item.source)
+            .map(|item| {
+                use openstream_core::search::CoverageStatus;
+                let (status, message) = match item.status {
+                    CoverageStatus::Ok => ("ok", None),
+                    CoverageStatus::Timeout => ("timeout", None),
+                    CoverageStatus::Error(message) => ("error", Some(message)),
+                };
+                CoverageDto {
+                    source: item.source,
+                    status: status.into(),
+                    message,
+                }
+            })
             .collect(),
         truncated: response.truncated,
     }

@@ -3,6 +3,7 @@
 pub use openstream_api as api;
 pub mod cache;
 pub mod config;
+pub mod download;
 pub mod handoff;
 pub mod matching;
 pub mod recipe;

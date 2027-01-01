@@ -49,6 +49,9 @@ Phase 1 progress
   search failures offer retry and source summaries.
 - [x] Theme tests check text and accent-button contrast across both themes and
   all accent presets. Accent-button text color is selected by contrast.
+- [x] Debian packaging and an Inno Setup installer definition are wired into
+  desktop CI. The Debian package was inspected locally. Windows installer
+  execution and signing remain to be verified.
 - [ ] RE-1: strict recipe manifest validator and limit constants (manifest size cap,
   schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
 - [ ] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist

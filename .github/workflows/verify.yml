@@ -58,6 +58,21 @@ jobs:
       - run: flutter pub get
       - run: flutter build ${{ matrix.target }} --release
       - run: python scripts/package-desktop.py ${{ matrix.target }} ${{ matrix.bundle }}
+      - name: Build Debian package
+        if: matrix.target == 'linux'
+        run: |
+          version=$(python3 -c "import runpy; m=runpy.run_path('scripts/package-desktop.py'); print(m['app_version'](m['ROOT']))")
+          python3 scripts/package-linux-deb.py ${{ matrix.bundle }} "$version"
+      - name: Build Windows installer
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          $version = python -c "import runpy; m=runpy.run_path('scripts/package-desktop.py'); print(m['app_version'](m['ROOT']))"
+          $bundle = (Resolve-Path '${{ matrix.bundle }}').Path
+          $output = (Resolve-Path 'dist').Path
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $compiler "/DAppVersion=$version" "/DBundleDir=$bundle" "/DOutputDir=$output" packaging/windows/openstream.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: openstream-${{ matrix.target }}

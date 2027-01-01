@@ -46,6 +46,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChoiceDto dco_decode_choice_dto(dynamic raw);
 
   @protected
+  DownloadDto dco_decode_download_dto(dynamic raw);
+
+  @protected
   ExtensionDto dco_decode_extension_dto(dynamic raw);
 
   @protected
@@ -56,6 +59,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChoiceDto> dco_decode_list_choice_dto(dynamic raw);
+
+  @protected
+  List<DownloadDto> dco_decode_list_download_dto(dynamic raw);
 
   @protected
   List<ExtensionDto> dco_decode_list_extension_dto(dynamic raw);
@@ -97,6 +103,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_u_32(dynamic raw);
 
   @protected
+  BigInt dco_decode_u_64(dynamic raw);
+
+  @protected
   int dco_decode_u_8(dynamic raw);
 
   @protected
@@ -129,6 +138,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChoiceDto sse_decode_choice_dto(SseDeserializer deserializer);
 
   @protected
+  DownloadDto sse_decode_download_dto(SseDeserializer deserializer);
+
+  @protected
   ExtensionDto sse_decode_extension_dto(SseDeserializer deserializer);
 
   @protected
@@ -139,6 +151,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChoiceDto> sse_decode_list_choice_dto(SseDeserializer deserializer);
+
+  @protected
+  List<DownloadDto> sse_decode_list_download_dto(SseDeserializer deserializer);
 
   @protected
   List<ExtensionDto> sse_decode_list_extension_dto(
@@ -186,6 +201,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer);
 
   @protected
@@ -228,6 +246,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_choice_dto(ChoiceDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_download_dto(DownloadDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_extension_dto(ExtensionDto self, SseSerializer serializer);
 
   @protected
@@ -239,6 +260,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_choice_dto(
     List<ChoiceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_download_dto(
+    List<DownloadDto> self,
     SseSerializer serializer,
   );
 
@@ -295,6 +322,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);

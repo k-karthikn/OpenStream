@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -34,18 +36,120 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
   String? _managed;
   final _query = TextEditingController();
   final _navigator = GlobalKey<NavigatorState>();
+  final _downloads = ValueNotifier<List<api.DownloadDto>>([]);
+  Timer? _downloadTimer;
+  bool _refreshingDownloads = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _refreshDownloads();
   }
 
   @override
   void dispose() {
     _query.dispose();
     _filterController.dispose();
+    _downloadTimer?.cancel();
+    _downloads.dispose();
     super.dispose();
+  }
+
+  Future<void> _refreshDownloads() async {
+    if (_refreshingDownloads) return;
+    _refreshingDownloads = true;
+    try {
+      final items = await widget.repository.downloads();
+      if (!mounted) return;
+      _downloads.value = items;
+      final active = items.any((item) => item.state == 'downloading');
+      if (active) {
+        _downloadTimer ??= Timer.periodic(
+          const Duration(seconds: 1),
+          (_) => _refreshDownloads(),
+        );
+      } else {
+        _downloadTimer?.cancel();
+        _downloadTimer = null;
+      }
+    } catch (_) {
+      // Keep the last known progress until the next refresh.
+    } finally {
+      _refreshingDownloads = false;
+    }
+  }
+
+  Future<void> _startDownload(api.MediaDto media) async {
+    final context = _navigator.currentContext;
+    try {
+      await widget.repository.startDownload(media.url, media.title);
+      await _refreshDownloads();
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Download started'),
+            action: SnackBarAction(label: 'View', onPressed: _downloadsSheet),
+          ),
+        );
+      }
+    } catch (error) {
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Download failed: $error')));
+      }
+    }
+  }
+
+  void _downloadsSheet() {
+    showModalBottomSheet<void>(
+      context: _navigator.currentContext!,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: ValueListenableBuilder<List<api.DownloadDto>>(
+          valueListenable: _downloads,
+          builder: (context, items, _) => items.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('No downloads yet'),
+                )
+              : ListView(
+                  shrinkWrap: true,
+                  children: [
+                    const ListTile(title: Text('Downloads')),
+                    for (final item in items.reversed)
+                      ListTile(
+                        title: Text(item.title),
+                        subtitle: Text(
+                          '${item.state} · ${(item.bytes.toDouble() / 1048576).toStringAsFixed(1)} MB${item.error == null ? '' : ' · ${item.error}'}',
+                        ),
+                        trailing: item.state == 'downloading'
+                            ? IconButton(
+                                tooltip: 'Cancel download',
+                                icon: const Icon(Icons.close),
+                                onPressed: () async {
+                                  await widget.repository.cancelDownload(
+                                    item.id,
+                                  );
+                                  await _refreshDownloads();
+                                },
+                              )
+                            : item.path != null
+                            ? IconButton(
+                                tooltip: 'Open file',
+                                icon: const Icon(Icons.open_in_new),
+                                onPressed: () => launchUrl(
+                                  Uri.file(item.path!),
+                                  mode: LaunchMode.externalApplication,
+                                ),
+                              )
+                            : null,
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -248,6 +352,15 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
                   icon: const Icon(Icons.open_in_new),
                   label: const Text('Open externally'),
                 ),
+                if (media.kind == 'media' && !media.headersRequired)
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(sheetContext);
+                      _startDownload(media);
+                    },
+                    icon: const Icon(Icons.download),
+                    label: const Text('Download'),
+                  ),
               ],
             ),
           ),
@@ -680,6 +793,11 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
             appBar: AppBar(
               title: const Text('OpenStream'),
               actions: [
+                IconButton(
+                  tooltip: 'Downloads',
+                  onPressed: _downloadsSheet,
+                  icon: const Icon(Icons.download),
+                ),
                 IconButton(
                   tooltip: 'Settings',
                   onPressed: _settingsSheet,

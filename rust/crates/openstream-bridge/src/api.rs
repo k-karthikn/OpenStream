@@ -378,3 +378,144 @@ fn flow_dto(
         }),
     }
 }
+
+use openstream_core::download::{DownloadEvent, open_http_media};
+
+#[derive(Debug, Clone)]
+pub struct DownloadDto {
+    pub id: u64,
+    pub title: String,
+    pub state: String,
+    pub bytes: u64,
+    pub path: Option<String>,
+    pub error: Option<String>,
+}
+
+use crate::download_state::DOWNLOADS;
+
+/// Start a direct media download in the app's downloads directory.
+pub async fn start_download(url: String, title: String) -> Result<u64, String> {
+    let directory = RUNTIME
+        .get()
+        .ok_or("Not initialized")?
+        .lock()
+        .map_err(|e| e.to_string())?
+        .paths
+        .downloads
+        .clone();
+    let reader = open_http_media(&url).await.map_err(|e| e.to_string())?;
+    tokio::fs::create_dir_all(&directory)
+        .await
+        .map_err(|e| e.to_string())?;
+    let stem: String = title
+        .chars()
+        .take(100)
+        .map(|c| {
+            if c.is_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let stem = if stem.is_empty() { "download" } else { &stem };
+    let extension = url
+        .split(['?', '#'])
+        .next()
+        .and_then(|path| path.rsplit('/').next())
+        .and_then(|name| name.rsplit_once('.').map(|(_, ext)| ext))
+        .filter(|ext| {
+            !ext.is_empty() && ext.len() <= 8 && ext.bytes().all(|b| b.is_ascii_alphanumeric())
+        })
+        .unwrap_or("media");
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_nanos();
+    let destination = directory.join(format!("{stem}_{stamp}.{extension}"));
+    let mut downloads = DOWNLOADS
+        .get_or_init(Default::default)
+        .lock()
+        .map_err(|e| e.to_string())?;
+    let mut events = downloads.manager.subscribe();
+    let id = downloads.manager.start(reader, destination);
+    downloads.entries.insert(
+        id,
+        DownloadDto {
+            id,
+            title,
+            state: "downloading".into(),
+            bytes: 0,
+            path: None,
+            error: None,
+        },
+    );
+    tokio::spawn(async move {
+        loop {
+            let event = match events.recv().await {
+                Ok(event) => event,
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(_) => break,
+            };
+            let event_id = match &event {
+                DownloadEvent::Progress { id, .. }
+                | DownloadEvent::Complete { id, .. }
+                | DownloadEvent::Cancelled { id }
+                | DownloadEvent::Failed { id, .. } => *id,
+            };
+            if event_id != id {
+                continue;
+            }
+            let Some(service) = DOWNLOADS.get() else {
+                break;
+            };
+            let Ok(mut downloads) = service.lock() else {
+                break;
+            };
+            let Some(entry) = downloads.entries.get_mut(&id) else {
+                break;
+            };
+            let terminal = match event {
+                DownloadEvent::Progress { bytes, .. } => {
+                    entry.bytes = bytes;
+                    false
+                }
+                DownloadEvent::Complete { path, .. } => {
+                    entry.state = "complete".into();
+                    entry.path = Some(path.to_string_lossy().into_owned());
+                    true
+                }
+                DownloadEvent::Cancelled { .. } => {
+                    entry.state = "cancelled".into();
+                    true
+                }
+                DownloadEvent::Failed { message, .. } => {
+                    entry.state = "failed".into();
+                    entry.error = Some(message);
+                    true
+                }
+            };
+            if terminal {
+                downloads.manager.finish(id);
+                break;
+            }
+        }
+    });
+    Ok(id)
+}
+
+pub fn list_downloads() -> Result<Vec<DownloadDto>, String> {
+    let downloads = DOWNLOADS
+        .get_or_init(Default::default)
+        .lock()
+        .map_err(|e| e.to_string())?;
+    Ok(downloads.entries.values().cloned().collect())
+}
+
+pub fn cancel_download(id: u64) -> Result<bool, String> {
+    let mut downloads = DOWNLOADS
+        .get_or_init(Default::default)
+        .lock()
+        .map_err(|e| e.to_string())?;
+    Ok(downloads.manager.cancel(id))
+}

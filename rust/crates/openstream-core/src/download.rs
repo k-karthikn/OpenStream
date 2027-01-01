@@ -1,5 +1,6 @@
 //! Streaming downloads from a caller-supplied media reader.
 
+use futures_util::TryStreamExt;
 use std::{
     collections::HashMap,
     path::PathBuf,
@@ -9,6 +10,17 @@ use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWriteExt},
     sync::{broadcast, watch},
 };
+use tokio_util::io::StreamReader;
+
+/// Open a direct media response as a stream for the download manager.
+pub async fn open_http_media(
+    url: &str,
+) -> Result<impl AsyncRead + Unpin + Send + use<>, reqwest::Error> {
+    let response = reqwest::get(url).await?.error_for_status()?;
+    Ok(StreamReader::new(
+        response.bytes_stream().map_err(std::io::Error::other),
+    ))
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DownloadEvent {

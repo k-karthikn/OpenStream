@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `flow_dto`, `to_dto`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `FlowSession`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<void> initialize({
   required String data,
@@ -62,6 +62,16 @@ Future<FlowDto> continueFlow({required int token, required String choice}) =>
 Future<void> cancelFlow({required int token}) =>
     RustLib.instance.api.crateApiCancelFlow(token: token);
 
+/// Start a direct media download in the app's downloads directory.
+Future<BigInt> startDownload({required String url, required String title}) =>
+    RustLib.instance.api.crateApiStartDownload(url: url, title: title);
+
+Future<List<DownloadDto>> listDownloads() =>
+    RustLib.instance.api.crateApiListDownloads();
+
+Future<bool> cancelDownload({required BigInt id}) =>
+    RustLib.instance.api.crateApiCancelDownload(id: id);
+
 class ChoiceDto {
   final String id;
   final String label;
@@ -78,6 +88,45 @@ class ChoiceDto {
           runtimeType == other.runtimeType &&
           id == other.id &&
           label == other.label;
+}
+
+class DownloadDto {
+  final BigInt id;
+  final String title;
+  final String state;
+  final BigInt bytes;
+  final String? path;
+  final String? error;
+
+  const DownloadDto({
+    required this.id,
+    required this.title,
+    required this.state,
+    required this.bytes,
+    this.path,
+    this.error,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      title.hashCode ^
+      state.hashCode ^
+      bytes.hashCode ^
+      path.hashCode ^
+      error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DownloadDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          state == other.state &&
+          bytes == other.bytes &&
+          path == other.path &&
+          error == other.error;
 }
 
 class ExtensionDto {

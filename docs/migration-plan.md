@@ -30,6 +30,9 @@ Phase 1 progress
 - [x] Initial aggregate search runtime resolves recipe dependencies, merges results
   and reports missing, disabled or failing dependencies. Offline tests cover nested
   aggregates and cycles. UI/bridge integration remains pending.
+- [x] Flutter result filtering by source, year and title, with local sorting.
+- [x] Direct media download bridge and Flutter download list, progress and cancellation
+  for media without custom request headers. Device handoff still needs smoke testing.
 - [ ] RE-1: strict recipe manifest validator and limit constants (manifest size cap,
   schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
 - [ ] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist

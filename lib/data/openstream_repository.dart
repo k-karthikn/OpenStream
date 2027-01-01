@@ -14,6 +14,9 @@ abstract interface class OpenStreamRepository {
   Future<api.FlowDto> beginFlow(api.SearchItemDto item);
   Future<api.FlowDto> continueFlow(int token, String choice);
   Future<void> cancelFlow(int token);
+  Future<BigInt> startDownload(String url, String title);
+  Future<List<api.DownloadDto>> downloads();
+  Future<bool> cancelDownload(BigInt id);
 }
 
 class RustOpenStreamRepository implements OpenStreamRepository {
@@ -59,4 +62,11 @@ class RustOpenStreamRepository implements OpenStreamRepository {
       api.continueFlow(token: token, choice: choice);
   @override
   Future<void> cancelFlow(int token) => api.cancelFlow(token: token);
+  @override
+  Future<BigInt> startDownload(String url, String title) =>
+      api.startDownload(url: url, title: title);
+  @override
+  Future<List<api.DownloadDto>> downloads() => api.listDownloads();
+  @override
+  Future<bool> cancelDownload(BigInt id) => api.cancelDownload(id: id);
 }

@@ -5,6 +5,7 @@ import 'package:openstream/features/openstream_app.dart';
 import 'package:openstream/src/rust/api.dart' as api;
 
 class FakeRepository implements OpenStreamRepository {
+  final List<api.DownloadDto> downloadItems = [];
   api.SettingsDto current = const api.SettingsDto(
     theme: 'dark',
     accent: 'brand',
@@ -34,6 +35,36 @@ class FakeRepository implements OpenStreamRepository {
       const api.FlowDto(kind: 'cancelled', options: []);
   @override
   Future<void> cancelFlow(int token) async {}
+  @override
+  Future<BigInt> startDownload(String url, String title) async {
+    final id = BigInt.from(downloadItems.length + 1);
+    downloadItems.add(
+      api.DownloadDto(
+        id: id,
+        title: title,
+        state: 'downloading',
+        bytes: BigInt.zero,
+      ),
+    );
+    return id;
+  }
+
+  @override
+  Future<List<api.DownloadDto>> downloads() async => List.of(downloadItems);
+  @override
+  Future<bool> cancelDownload(BigInt id) async {
+    final index = downloadItems.indexWhere((item) => item.id == id);
+    if (index < 0) return false;
+    final item = downloadItems[index];
+    downloadItems[index] = api.DownloadDto(
+      id: id,
+      title: item.title,
+      state: 'cancelled',
+      bytes: item.bytes,
+    );
+    return true;
+  }
+
   @override
   Future<api.SearchResponseDto> search(String query, int? year) async =>
       const api.SearchResponseDto(results: [], coverage: [], truncated: false);
@@ -71,7 +102,7 @@ class ChoiceRepository extends FakeRepository {
         media: api.MediaDto(
           url: 'https://example.invalid/media',
           title: 'Example',
-          kind: 'stream',
+          kind: 'media',
           headersRequired: false,
         ),
       );
@@ -127,5 +158,28 @@ void main() {
     await tester.tap(find.text('1080p'));
     await tester.pumpAndSettle();
     expect(find.text('Open externally'), findsOneWidget);
+  });
+
+  testWidgets('direct downloads can be started and cancelled', (tester) async {
+    final repository = ChoiceRepository();
+    await tester.pumpWidget(OpenStreamApp(repository: repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start a search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Example');
+    await tester.tap(find.text('Search').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Example'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1080p'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download'));
+    await tester.pumpAndSettle();
+    expect(repository.downloadItems.single.state, 'downloading');
+    await tester.tap(find.byTooltip('Downloads'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Cancel download'));
+    await tester.pumpAndSettle();
+    expect(repository.downloadItems.single.state, 'cancelled');
   });
 }

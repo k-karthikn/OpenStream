@@ -1,0 +1,102 @@
+# AGENTS.md — OpenStream
+
+Cross-platform media discovery and resolution app: Flutter frontend, Rust backend embedded
+through `flutter_rust_bridge`. Primary targets are Android, iOS, Windows, and Linux
+(macOS/web/TV are later). The app does not bundle a player, webview, or torrent engine:
+playback and magnets are handed to the OS / external apps, while direct HTTP(S) downloads
+are managed by the Rust core.
+
+The core is source-neutral. Site/catalogue logic lives in compiled-in Rust extension crates
+in the separate `openstream-extensions` repository; this repository owns the public
+extension API, core runtime, bridge, and Flutter UI.
+
+## Status
+
+Scaffold + architecture review. Implementation starts after `docs/architecture.md` and
+`docs/migration-plan.md` are approved. There is no build yet; keep docs/config changes
+committed and update these rules as the layout lands.
+
+## Planned layout
+
+- `rust/crates/openstream-api/` — public extension contract: types, manifest, extension
+  trait, context helpers, errors, API version.
+- `rust/crates/openstream-core/` — config, HTTP/scraper/crawl helpers, cache, matching,
+  search fan-out/merge, download manager, media handoff decisions.
+- `rust/crates/openstream-bridge/` — `flutter_rust_bridge` API surface and DTOs; links the
+  generic `openstream-extensions-bundle` crate. No site names.
+- `rust/crates/openstream-dev-cli/` — optional developer harness (decide in Phase 1).
+- `lib/` — Flutter app; `test/`, `integration_test/`.
+- `android/`, `ios/`, `linux/`, `windows/` — Flutter platform projects (created in Phase 3).
+- `scripts/` — boundary checks, codegen checks, release helpers.
+- `.agents/skills/` — project-local vendored AI skills (see `.agents/skills/README.md`).
+
+## Rules
+
+### Boundaries
+
+- **Core stays source-neutral:** no site names, selectors, domains, endpoints, or provider
+  logic in `rust/`, `lib/`, `config/`, `tests/`, `scripts/`, or `docs/`. Vendored
+  third-party skills under `.agents/skills/` are exempt. Source-specific code belongs in
+  `openstream-extensions`.
+- Extensions return typed results (`SearchResult`, `MediaRequest`, flow outcomes); core
+  owns resolution, download, and OS handoff. Extensions never call download/player internals.
+- The app has **no built-in player, webview, or torrent engine**. Playback/magnets are
+  handed to external apps; `yt-dlp`/`ffmpeg` are never required on mobile. Direct HTTP(S)
+  downloads belong to the Rust download manager.
+- Never copy Python `eiga_cli` provider code into this repo. Port behavior into Rust with
+  tests; `eiga-cli` and `eiga-player` are reference-only repositories.
+- Keep config source-neutral: per-extension settings live under `extensions.<id>` or in the
+  extension manifest/defaults.
+
+### Rust
+
+- Workspace, edition 2024. Keep files small and modular: split modules past roughly 300 lines
+  or when they mix responsibilities.
+- Run `cargo fmt`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
+  `cargo test --workspace`, and `cargo doc --no-deps` for library crates before claiming done.
+- Prefer explicit error types (`thiserror`) at boundaries; no `unwrap`/`expect`/panics in
+  production paths. Keep `#![forbid(unsafe_code)]` unless a documented FFI need requires an
+  exception.
+- HTTP uses `reqwest` + rustls (mobile-friendly), HTTPS only, bounded timeouts, retry on
+  transient 429/5xx, conservative crawl concurrency.
+- Tests stay offline: inject/mock HTTP and fixtures; never contact live sites in default tests.
+- Do not add speculative abstractions or compatibility shims for Python internals.
+
+### Flutter / bridge
+
+- Follow the layered UI / Logic / Data architecture from the Flutter skills. Widgets never
+  call `flutter_rust_bridge` directly; features call repositories in their Data layer.
+- Use the generated bindings under `lib/src/rust/`; never hand-edit generated files. Run
+  `flutter_rust_bridge_codegen generate` after changing bridge APIs and commit the output.
+- Keep mobile + desktop responsive (Android, iOS, Windows, Linux). Breakage on any primary
+  platform is a blocker. Tests stay offline with fake repositories/bridge.
+- Run `flutter analyze`, `dart format --output=none --set-exit-if-changed .`, and
+  `flutter test` once the app exists.
+
+### Workflow
+
+- Update docs and tests whenever behavior changes. Update the architecture/migration plan
+  when a design decision changes.
+- Don't overwrite unrelated uncommitted files.
+- Commit immediately after every coherent change with a short descriptive message
+  (`feat(core): ...`, `fix(app): ...`). Don't rewrite published tags or force-push.
+- Version bumps go through a script once added; keep `EXTENSION_API_VERSION` separate from
+  the app version.
+- `task-manager/` (when present) has its own `SKILL.md` workflow; touch it only when asked.
+- AI workflow uses project-local skills only: `.agents/skills/` is pinned by `opencode.json`;
+  update `PROVENANCE.md` when adding/replacing a skill and never edit global skill copies
+  for this repo's work.
+
+## Verify
+
+Planned commands (wired during Phase 1/3; until then only the docs/config exist):
+
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace
+flutter analyze
+flutter test
+```
+
+Reference docs: `docs/architecture.md`, `docs/migration-plan.md`.

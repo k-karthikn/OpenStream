@@ -1,0 +1,23 @@
+# Rust
+/target/
+**/target/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+/build/
+**/build/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Logs and local environment
+logs/
+*.log
+.env
+.env.*

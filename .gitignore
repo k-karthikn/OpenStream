@@ -8,6 +8,7 @@
 .flutter-plugins
 .flutter-plugins-dependencies
 /build/
+/dist/
 **/build/
 
 # IDE / OS

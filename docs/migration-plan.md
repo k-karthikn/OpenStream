@@ -42,6 +42,8 @@ Phase 1 progress
 - [x] Core bundle registration accepts compiled extensions and embedded recipes,
   with offline registration tests. The companion bundle and app initialization
   integration remain pending.
+- [x] Desktop release bundles can be archived for Linux and Windows in CI.
+  Native installers and signing remain pending.
 - [ ] RE-1: strict recipe manifest validator and limit constants (manifest size cap,
   schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
 - [ ] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist

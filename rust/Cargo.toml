@@ -16,6 +16,8 @@ serde_json = "1"
 thiserror = "2"
 semver = { version = "1", features = ["serde"] }
 
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "fs"] }
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 

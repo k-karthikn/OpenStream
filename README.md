@@ -4,15 +4,17 @@ Cross-platform media discovery and resolution app. Flutter frontend, Rust backen
 via [`flutter_rust_bridge`](https://github.com/fzyzcjy/flutter_rust_bridge).
 
 OpenStream is the successor to `eiga-cli`. The core stays source-neutral: site and catalogue
-logic lives in compiled-in Rust extension crates in the separate
+logic lives in declarative recipe manifests and compiled built-in crates in the separate
 [`openstream-extensions`](https://github.com/HaimiyaKurotsuki/openstream-extensions)
-repository.
+repository (or in a recipe URL the user adds).
 
 - **Primary platforms:** Android, iOS, Windows, Linux (macOS/web/TV later)
 - **Playback:** handed to the OS or external apps; no bundled player, webview, or torrent
   engine. Direct HTTP(S) downloads are handled by the Rust core.
-- **Extensions:** Rust crates compiled into the app; no Python runtime and no runtime
-  extension install/update.
+- **Extensions:** manifest/recipe extensions fetched by HTTPS URL and run by a generic Rust
+  recipe engine (add, update, remove, enable/disable from the sidebar) plus compiled-in Rust
+  built-ins for sources a recipe cannot express. No Python runtime and no downloaded
+  executable code.
 
 ## Status
 

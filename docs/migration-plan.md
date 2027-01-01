@@ -1,17 +1,21 @@
 # Migration plan: eiga-cli → OpenStream
 
 Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
-[`openstream-extensions/docs/migration-plan.md`](https://github.com/HaimiyaKurotsuki/openstream-extensions/blob/main/docs/migration-plan.md)
-(not yet live until the extensions repo is pushed).
+[`openstream-extensions/docs/migration-plan.md`](https://github.com/HaimiyaKurotsuki/openstream-extensions/blob/main/docs/migration-plan.md).
 
 ## 1. Scope and principles
 
 - Old repositories (`eiga-cli`, `eiga-extensions`, `eiga-player`, `eiga-cli-rust`) stay untouched
   and become reference material. No in-place edits or force pushes.
-- OpenStream is a fresh Flutter + Rust codebase; no Python runtime is embedded and no runtime
-  extension installation/update is carried over.
-- The core stays source-neutral; source extensions are ported to Rust crates in
-  `openstream-extensions`, compiled into the app.
+- OpenStream is a fresh Flutter + Rust codebase; no Python runtime is embedded. Extensions
+  use a hybrid model: **manifest/recipe extensions** (declarative JSON fetched by HTTPS URL
+  and executed by a generic Rust recipe engine) are the primary runtime format and power
+  add/update/remove/enable/disable in the sidebar; **compiled-in Rust built-ins** from
+  `openstream-extensions` are the escape hatch for sources a recipe cannot express. No
+  downloaded executable code or scripting runtime.
+- The core stays source-neutral; source logic lives only in recipe manifests or compiled
+  built-in crates in `openstream-extensions` (or in a URL the user adds). The core owns only
+  generic schema/interpretation/management code.
 - External players only. `eiga-player` is **not** migrated: no bundled player, webview, or
   torrent engine; playback/magnets go to the OS/external apps, direct HTTP(S) downloads are
   handled in Rust.
@@ -22,8 +26,8 @@ Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
   verified with `rust-anything` (record original behavior → replay against Rust → diff → gate).
   Its skill is vendored in `.agents/skills/rust-anything/` and its MCP server is wired in
   `opencode.json`; the CLI is installed locally with `cargo install rust-anything`. It is not a
-  whole-app scaffolder here: the Flutter UI, external-player handoff, and compiled extension
-  architecture are new code.
+  whole-app scaffolder here: the Flutter UI, external-player handoff, recipe engine, and
+  extension manager are new code.
 
 ## 2. Component mapping
 
@@ -31,8 +35,8 @@ Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
 |---|---|
 | Python CLI bootstrap, rich output, interactive prompts | Flutter app + FRB bridge; typed GUI flows, no terminal prompts |
 | Config v2 (source-neutral keys + `extensions.<id>`) | Rust core config schema v1; same neutral keys + `extensions.<id>`; optional one-time importer |
-| Extension manifests/loader/registry/installer | Compiled-in Rust crates + `openstream-api` registry; install/update/remove/verify removed (app updates ship extensions) |
-| Python extension SDK (`eiga_cli.api`: types, scraper, crawl, resolve, matching, cache, remote, errors) | Rust `openstream-api` crate + core helpers (same capabilities, typed) |
+| Extension manifests/loader/registry/installer | Recipe manifest schema/validator + core recipe engine + extension manager/store (add by URL, update with rollback, remove, enable/disable, unified registry with compiled built-ins) |
+| Python extension SDK (`eiga_cli.api`: types, scraper, crawl, resolve, matching, cache, remote, errors) | Rust `openstream-api` crate + core helpers (same capabilities, typed); recipe ops expose the same scrape/crawl/resolve/match capabilities declaratively |
 | Global search fan-out/merge/coverage/dedupe/ranking/caps | Rust `openstream-core` search engine (parity tests) |
 | Catalogue cache / remote JSON / retry / crawl concurrency | Rust core HTTP/cache layer |
 | Smart title matching + native Rust spike | Rust matching module with golden-vector parity tests |
@@ -42,7 +46,7 @@ Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
 | Logging/console helpers | `tracing` logs + in-app diagnostics later |
 | Boundary/verify scripts | Rust/clippy/fmt/test scripts + core neutrality check |
 | `eiga-player` | Not migrated (external players only) |
-| Python extensions in `eiga-extensions` | Rust extension crates in `openstream-extensions` (see its migration plan) |
+| Python extensions in `eiga-extensions` | Mostly JSON recipe manifests (+ fixtures) in `openstream-extensions/recipes/`; compiled-in Rust built-in crates only where recipes cannot express the source (see its migration plan) |
 
 ## 3. Phased plan
 
@@ -65,31 +69,44 @@ Deliverables:
 - Cargo workspace with `openstream-api`, `openstream-core`, `openstream-bridge` (minimal),
   optional `openstream-dev-cli`; edition 2024, CI-ready rustfmt/clippy config.
 - `openstream-api`: types, manifest, extension trait, registry, context helpers, errors,
-  API version; typed flow/choice outcome design.
+  API version; typed flow/choice outcome design; recipe schema types.
 - `openstream-core`: config + paths, HTTP client + scraper/crawl helpers, cache, matching
   (port + `rust-anything` record/diff/gate parity cases), search fan-out/merge/coverage,
-  download manager core, handoff decisions, logging.
-- Test fixture extension (source-neutral) + offline tests for search, resolve, cache,
-  matching parity, downloads (mock transport), config.
+  download manager core, handoff decisions, logging, **recipe engine** (schema validation,
+  search/resolve/aggregate interpreters, host-allowlist + limit enforcement) and **extension
+  manager/store** (add-by-URL, update with rollback, remove, enable/disable, unified registry
+  with embedded default recipes + compiled built-ins).
+- Test fixture extension (source-neutral), fixture recipe manifests, and fixture bundle +
+  offline tests for recipe search/resolve/aggregate, manager add/update/rollback/remove
+  (mock HTTP), cache, matching parity, downloads (mock transport), config.
 - Boundary verification script and first GitHub Actions (fmt, clippy, test, doc).
 
-Acceptance: `cargo test --workspace` green offline; clippy `-D warnings`; fixture extension
-searches through fan-out and produces/consumes `MediaRequest`; no source names in repo.
+Acceptance: `cargo test --workspace` green offline; clippy `-D warnings`; a fixture compiled
+extension and a fixture recipe both search through fan-out and produce/consume `MediaRequest`;
+a fixture recipe can be added by URL, updated (with rollback), disabled, and removed against a
+mock HTTP transport; no source names in repo.
 
 ### Phase 2 — Extensions workspace and port
 
 Tracked in `openstream-extensions/docs/migration-plan.md`.
 
-- Create workspace + `openstream-extensions-bundle`; pin `openstream-api`.
-- Port extensions one at a time, tests/fixtures first (`rust-port`), starting with a single
-  provider vertical slice, then the rest; keep ids, options, provider capabilities, and
+- Create recipe workspace layout (`recipes/<id>/manifest.json` + fixtures + `catalog.json`)
+  and the `openstream-extensions-bundle` crate (embeds default recipes + registers compiled
+  built-ins); pin `openstream-api` for built-ins.
+- Port extensions one at a time, fixtures/tests first (`rust-port` + `rust-anything` parity),
+  starting with a vertical slice that exercises the recipe vocabulary (selectors, embedded
+  JSON extraction, choices/grouping, fallbacks), then the remaining catalogue crawlers;
+  aggregate/dependent sources after their dependencies; keep ids, options, capabilities, and
   settings keys compatible.
-- `dubbed`-style aggregate/dependent extension after its dependencies.
-- Investigate/defer any extension that depends on an external `yt-dlp` binary; mobile cannot
-  ship that sidecar, so either replace with native HTTP resolution or defer it from v0.1.
+- Anything a recipe cannot express cleanly (for example sources needing an external
+  `yt-dlp`-style engine, which mobile cannot ship) stays a compiled built-in crate or is
+  deferred from v0.1 after investigating native HTTP alternatives; the recipe engine must not
+  grow source-specific special cases.
+- Publish canonical `updateUrl` per default manifest and `recipes/catalog.json` (Phase 2/5).
 
-Acceptance: each ported extension passes offline parity tests and a shared contract test;
-no prompts inside search; no core repo edits required for source logic.
+Acceptance: each ported source has offline fixture tests passing through the recipe harness
+(or built-in contract tests), manifests validate against the schema, no prompts inside
+search, and no core repo edits are required for source logic.
 
 ### Phase 3 — FRB bridge + Flutter app shell
 
@@ -97,8 +114,10 @@ Deliverables:
 
 - Flutter app created with platforms `android,ios,windows,linux` only (proposed app id
   `dev.karthikn.openstream`).
-- `flutter_rust_bridge.yaml` + generated bindings committed; bridge API: init, search,
-  flow/choices, downloads + progress stream, extensions list/info, settings.
+- `flutter_rust_bridge.yaml` + generated bindings committed; bridge API: init (seeds
+  embedded default recipes), search, flow/choices, downloads + progress stream, extension
+  listing/info + add-by-URL/update/remove/enable/select/check-updates, app update check,
+  settings.
 - Flutter layers per architecture; single main screen + extension sidebar per
   [ux-spec.md](ux-spec.md), visual system per [design-system.md](design-system.md), tasks per
   [feature-plan.md](feature-plan.md): sidebar add-URL input, extension list select/unselect,
@@ -110,8 +129,9 @@ Deliverables:
   emulator/device as available.
 
 Acceptance: `flutter analyze` clean, `flutter test` green; end-to-end flow with fixture or
-ported extension: search → select → resolve → open externally / download on Linux desktop and
-Android.
+ported recipe extension on Linux desktop and Android: add extension by URL → select →
+search → resolve → open externally / download, plus extension update confirmation and app
+update confirmation.
 
 ### Phase 4 — Platform hardening and packaging
 
@@ -134,12 +154,16 @@ repos only if explicitly requested.
 
 ## 4. v0.1 definition of done
 
-- Global search across all ported extensions with coverage statuses, dedupe, ranking, caps.
+- Global search across all enabled/selected extensions (recipes + built-ins) with coverage
+  statuses, dedupe, ranking, caps.
+- Extension sidebar: add recipe by URL, select/unselect, long-press manage actions
+  (update/enable-disable/remove; built-ins non-removable), pull-down update check with
+  confirmation, rollback on failed update.
 - Resolve + choose release/quality via GUI flow, then open externally or download direct media.
-- Downloads with progress/cancel and safe paths; settings + read-only extension info.
+- Downloads with progress/cancel and safe paths; theme/accent/settings sheets.
 - Works on Android, iOS, Windows, Linux (iOS build verified on macOS CI; manual smoke on
   available hardware).
-- Core repo source-neutral; extensions live only in `openstream-extensions`.
+- Core repo source-neutral; recipes and built-ins live only in `openstream-extensions`.
 - Offline tests green in both repos; CI running.
 
 ## 5. Risks and mitigations
@@ -149,13 +173,16 @@ repos only if explicitly requested.
 | GUI flow API for old interactive commands is underspecified | Porting commands blocks Phase 2 | Design typed choice/continuation outcome in Phase 1 before porting commands; start with non-interactive search providers |
 | Extensions needing `yt-dlp`/`ffmpeg` binaries (mobile cannot ship sidecars) | Some catalogues cannot work on mobile as-is | Prefer native Rust HTTP/parsing; otherwise mark desktop-only or defer from v0.1 (decide in Phase 2) |
 | External players cannot forward Referer/Cookie headers | Some resolved URLs fail in OS players | Show clear limitation; prefer downloads where supported; optional future installed-player picker with header support |
-| Site changes/domain rotation | Extensions break | Keep domains/endpoints in extension defaults/settings; keep lab probes optional/manual; app releases update extensions |
-| Compiled-in extensions require app release | Slower extension fixes | Accept for v0.1; keep extension crate versions visible; revisit dynamic loading only if truly needed |
-| Cross-repo Cargo pinning/local co-dev friction | Build breakage | Pin git tag/rev + commit Cargo.lock; document path override; CI verifies both repos together |
+| Site changes/domain rotation | Extensions break | Keep domains/endpoints in recipe defaults/settings; recipes update from `updateUrl` without an app release; keep lab probes optional/manual; built-ins update via app releases |
+| Recipe schema ceiling (sources needing complex logic) | Some sources cannot be recipes | Keep op vocabulary tight; use compiled built-ins as the escape hatch; no source-specific core code |
+| Untrusted recipe manifests from URLs | Security/privacy risk | Strict schema/size/step limits, HTTPS only, host allowlist enforced in core HTTP (incl. redirects), no executable content, version/app compatibility gates, rollback, optional hash/signature pinning later |
+| Recipe update URLs drift/break | Updates fail or stall | Prefer canonical tagged manifests in `openstream-extensions`; failed update keeps installed version and reports typed error; app releases can refresh embedded default recipes |
+| Built-ins/cross-repo pinning friction | Build breakage | Pin git tag/rev + commit Cargo.lock; document path override; CI verifies both repos together |
 | iOS cannot be built on this Linux machine | Unverified iOS | Keep code platform-neutral; add macOS CI runner; smoke later on real hardware/macOS |
 | Config/behavior drift from old CLI | User confusion | Optional importer for neutral config keys; docs mapping; parity fixtures for extension behavior |
 
 ## 6. Immediate next step after review
 
-Phase 1: create the Rust workspace and `openstream-api` types/contract + fixture extension
-tests. Do not start the Flutter app until the core contract and flow shape are approved.
+Phase 1: create the Rust workspace and `openstream-api` types/contract, recipe schema v1 +
+fixture recipe + extension manager/store tests, and fixture compiled-extension tests. Do not
+start the Flutter app until the core contract, recipe schema, and flow shape are approved.

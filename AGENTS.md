@@ -6,9 +6,10 @@ through `flutter_rust_bridge`. Primary targets are Android, iOS, Windows, and Li
 playback and magnets are handed to the OS / external apps, while direct HTTP(S) downloads
 are managed by the Rust core.
 
-The core is source-neutral. Site/catalogue logic lives in compiled-in Rust extension crates
-in the separate `openstream-extensions` repository; this repository owns the public
-extension API, core runtime, bridge, and Flutter UI.
+The core is source-neutral. Site/catalogue logic lives in declarative recipe manifests and
+compiled built-in Rust crates in the separate `openstream-extensions` repository (or in a
+recipe URL the user adds); this repository owns the public extension API, recipe schema and
+engine, extension manager/store, core runtime, bridge, and Flutter UI.
 
 ## Status
 
@@ -19,11 +20,14 @@ committed and update these rules as the layout lands.
 ## Planned layout
 
 - `rust/crates/openstream-api/` — public extension contract: types, manifest, extension
-  trait, context helpers, errors, API version.
+  trait, context helpers, errors, API version, recipe schema types.
 - `rust/crates/openstream-core/` — config, HTTP/scraper/crawl helpers, cache, matching,
-  search fan-out/merge, download manager, media handoff decisions.
+  search fan-out/merge, recipe engine (validation + interpreters + host-allowlist limits),
+  extension manager/store (add-by-URL, update/rollback, remove, enable/disable, unified
+  registry with embedded default recipes), download manager, media handoff decisions.
 - `rust/crates/openstream-bridge/` — `flutter_rust_bridge` API surface and DTOs; links the
-  generic `openstream-extensions-bundle` crate. No site names.
+  generic `openstream-extensions-bundle` crate (built-ins + embedded default recipes). No
+  site names.
 - `rust/crates/openstream-dev-cli/` — optional developer harness (decide in Phase 1).
 - `lib/` — Flutter app; `test/`, `integration_test/`.
 - `android/`, `ios/`, `linux/`, `windows/` — Flutter platform projects (created in Phase 3).
@@ -43,8 +47,12 @@ committed and update these rules as the layout lands.
 - The app has **no built-in player, webview, or torrent engine**. Playback/magnets are
   handed to external apps; `yt-dlp`/`ffmpeg` are never required on mobile. Direct HTTP(S)
   downloads belong to the Rust download manager.
-- Never copy Python `eiga_cli` provider code into this repo. Port behavior into Rust with
-  tests; `eiga-cli` and `eiga-player` are reference-only repositories.
+- **Never execute downloaded code.** Recipe manifests from URLs are untrusted data: strict
+  schema/size/step validation, HTTPS only, per-recipe host allowlist enforced in the core HTTP
+  client (including redirects), no filesystem writes, version/app compatibility gates, and
+  rollback on update. Compiled built-ins are the only code path, linked from the bundle crate.
+- Never copy Python `eiga_cli` provider code into this repo. Port generic behavior and recipe
+  ops into Rust with tests; `eiga-cli` and `eiga-player` are reference-only repositories.
 - Keep config source-neutral: per-extension settings live under `extensions.<id>` or in the
   extension manifest/defaults.
 

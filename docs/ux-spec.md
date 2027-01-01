@@ -55,23 +55,29 @@ Three regions, top to bottom:
   - leading link/plus glyph, trailing submit icon button (arrow/plus) that is enabled when the
     field is non-empty; pressing Enter/Return submits too.
 - States: idle, focused (`acc` ring), pasting, validating (small inline spinner), error inline
-  below the field (invalid URL, unreachable, already added, unsupported), success (row appears
-  in the list with an entrance fade and a toast **"Extension added"**).
-- URL validation accepts `https://` URLs only; whitespace is trimmed; duplicate detection is by
-  normalized URL/extension id.
-- **Model caveat:** compiled-in extensions cannot be fetched and executed at runtime on mobile
-  (see [architecture.md](architecture.md)). The UI control is specified now; what "add" does
-  is an open decision in section 9 / feature plan. Until resolved, the control should be
-  feature-flagged or wired to the manifest/catalog flow agreed there rather than faking an
-  install.
+  below the field, success (row appears in the list with an entrance fade and a toast
+  **"Extension added"**).
+- URL validation accepts `https://` URLs only; whitespace is trimmed.
+- Submitting fetches the manifest (a declarative recipe extension), validates it in the core,
+  installs it, and adds a row. Inline error messages distinguish: invalid URL (not HTTPS),
+  unreachable/timeout, invalid manifest/schema, `apiVersion`/`minAppVersion` too new for this
+  app, duplicate id (already added), and id conflicts with a built-in. Recipes are data only
+  — installing never downloads executable code (see [architecture.md](architecture.md) §4.2
+  and §5).
 
 ### 2.2 Middle — extension list
 
 Each row:
 
 - leading monogram/avatar 36 dp (letter on `surface2` or extension icon), title (`body` 400),
-  secondary line (`footnote` `label2`) with version and state; optional trailing badge for
-  "Update available" (accent dot) or "Disabled" (`label2`).
+  secondary line (`footnote` `label2`) with version and state, plus a quiet kind label
+  (**"Built-in"** or added/recipe) where useful; optional trailing badge for "Update available"
+  (accent dot) or "Disabled" (`label2`).
+- Built-in (compiled) extensions and recipe extensions look the same in normal use; only
+  management differs: built-ins can be selected, enabled/disabled, and searched, but cannot
+  be removed or updated individually (they update with app releases).
+- A recipe whose required dependencies are missing (aggregate/dependent recipes) stays listed
+  in an error state with an inline **"Requires <id>"** note and cannot be selected for search.
 - **Tap = select / unselect for search.** A selected row shows a trailing check in `accInk`
   inside an `accSoft` circle (or `acc` fill with `onAcc` check); an unselected row shows a faint
   ring in `label3`. Disabled extensions cannot be selected; tapping one shows a toast
@@ -98,18 +104,20 @@ Each row:
 - Hidden unless manage mode is active. Slide-up/fade 220 ms; frosted `bgEl` bar with top
   hairline; bottom safe-area padding; three icon buttons (each 44 × 44 hit area with
   `caption` label underneath):
-  1. **Update** — refresh/arrow icon; disabled (opacity 0.32) when no update is available.
-     Tap opens a confirmation dialog **"Update <name>?"** → progress state on the row → toast
-     on success/failure.
+  1. **Update** — refresh/arrow icon; disabled (opacity 0.32) with caption **"Check"** /
+     helper when no update is available; for built-ins the action is disabled with helper
+     **"Updates with app"**. For recipes, tap opens a confirmation dialog **"Update <name>?"**
+     (body: **"Version <x.y.z> will be installed from its update URL."**) → progress state on
+     the row → toast on success/failure. A failed update keeps the installed version.
   2. **Disable / Enable** — power icon that flips based on current state. Applies immediately
      (no confirmation) with a toast **"<name> disabled"** / **"<name> enabled"**. Disabling
      deselects the extension from search if it was selected.
-  3. **Remove** — trash icon in `red`. Destructive confirmation dialog **"Remove <name>?"**
-     with **Remove** (red) and **Cancel**. On confirm, row is removed with a fade and a toast
-     with Undo if practical.
+  3. **Remove** — trash icon in `red`, shown for recipe extensions only (hidden for built-ins).
+     Destructive confirmation dialog **"Remove <name>?"** with body **"This removes the
+     extension, its cache, and its saved settings from OpenStream."**, actions **Remove**
+     (red) and **Cancel**. On confirm, row is removed with a fade and a toast (Undo restores
+     the previous manifest if it is still available locally).
 - The action bar disappears with the same animation when manage mode ends.
-- Below the minimum extension count / for built-in extensions that cannot be removed, Remove is
-  hidden or disabled per the extension model decision.
 
 ## 3. Main screen
 
@@ -282,10 +290,12 @@ from design-system section 7.6:
 6. Single-extension update from the bottom action bar uses the same confirmation/progress
    pattern with that extension's name.
 
-**Model caveat:** when extensions are compiled into the app, "updating" can only mean updating
-what the architecture allows (e.g. metadata/settings/catalog entries shipped separately, or it
-happens through app updates). The UI flow is fixed now; the backend contract is an open
-decision (section 9 / feature plan) and must not be faked.
+**Backend behavior:** the core checks each recipe extension's `updateUrl` (falling back to
+its original source URL) for a newer `version`. Compiled built-ins are skipped because they
+update with app releases. Confirming fetches, validates, and atomically swaps each manifest
+while keeping the previous copy for rollback; a failed validation or network update leaves
+the installed version untouched and reports the reason. Removing an extension clears its
+manifest, extension cache, and `extensions.<id>` settings.
 
 ## 6. Interaction and gesture summary
 
@@ -319,9 +329,12 @@ Keyboard (desktop): `Ctrl/Cmd+F` or `/` focuses/opens search; `Esc` closes the t
 AppState
   extensions: List<ExtensionRow>
     id, name, monogram/icon, version, description
-    enabled, selectedForSearch, updateAvailable, builtIn/added
+    kind: builtin | recipe
+    sourceUrl?, updateUrl?, missingRequires[]
+    enabled, selectedForSearch, updateAvailable
     status: idle | checking | updating | error(message)
   extensionListState: loading | ready | empty | error
+  addExtension: idle | submitting | error(code, message) | success(extensionId)
   manageMode: { activeExtensionId? }       // non-null = action bar visible
   extensionUpdates: idle | checking | available(list) | updating(progress) | error
   appUpdate: idle | checking | available(version) | error
@@ -363,19 +376,10 @@ Rules:
 
 ## 9. Open questions for review
 
-1. **Extension model vs. sidebar actions (blocking for add/update/remove):** the approved
-   architecture compiles Rust extension crates into the app (no runtime install/update).
-   The sidebar specifies add-by-URL, per-extension update, remove, and update checks.
-   Proposed resolutions:
-   - (A) Keep compiled-in crates: sidebar lists built-in extensions with select/unselect +
-     enable/disable; hide or feature-flag Add-by-URL, Update, Remove until a supported
-     mechanism exists (app updates deliver extension updates). Recommended if no runtime
-     loading is desired.
-   - (B) Add a remote manifest/catalog layer: extensions remain compiled, but a URL brings in
-     a signed/validated manifest that enables config/catalog presets or updates metadata for
-     compiled extensions; Update refreshes that manifest. No executable code from URLs.
-   - (C) Change the extension architecture to runtime-loadable extensions — conflicts with
-     the earlier decision and mobile platform limits; not recommended.
+1. **Extension model — resolved:** hybrid manifest/recipe extensions (primary runtime format;
+   add/update/remove/enable/disable by URL) plus compiled-in Rust built-ins (escape hatch;
+   non-removable, update with app releases). See [architecture.md](architecture.md) §1, §4.2,
+   and §5. All sidebar flows in this spec are active; nothing is feature-flagged.
 2. **Mobile sidebar:** confirm slide-over drawer on phones vs. always-visible narrow rail.
    Proposed: drawer below 720 dp, persistent above.
 3. **Result filters:** proposed set is Source / Year / Sort + text filter. Confirm whether
@@ -387,4 +391,6 @@ Rules:
 6. **Settings / about / extensions info entry point:** not specified yet; proposed to keep a
    small menu behind the app title/wordmark or a settings icon in the sidebar footer,
    opening a sheet, so the single-main-screen rule holds. Confirm.
-7. **Copy strings:** proposals above are drafts; confirm wording or localize later.
+7. **Built-in management cues:** proposed to hide Remove for built-ins and disable Update with
+   the helper "Updates with app". Confirm this vs. showing both disabled with reasons.
+8. **Copy strings:** proposals above are drafts; confirm wording or localize later.

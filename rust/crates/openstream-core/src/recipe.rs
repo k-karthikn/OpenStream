@@ -10,8 +10,10 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
 mod crawl;
+mod manifest;
 mod provider;
 
+pub use manifest::{ManifestCompatibilityError, load_manifest, validate_compatibility};
 pub use provider::RecipeExtension;
 
 /// Document access is supplied by the caller, allowing offline fixture execution.

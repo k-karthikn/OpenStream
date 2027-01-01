@@ -25,6 +25,8 @@ Phase 1 progress
   download core and title matching parity gate.
 - [x] Android native packaging and debug APK build. iOS build wiring is present and
   requires macOS verification.
+- [x] Recipe JSON schema decoding and schema/API/app version compatibility checks,
+  with offline tests. The remaining RE-1 checks are still pending.
 - [ ] RE-1: strict recipe manifest validator and limit constants (manifest size cap,
   schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
 - [ ] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist
@@ -38,7 +40,7 @@ Phase 1 progress
 - [ ] Bridge + Flutter wiring for extension management, updates, and download UI
   (`docs/feature-plan.md` API/SB/RS/RV tasks).
 
-**Next task:** RE-1 (manifest validator), then RE-5 (HTTP transport + host allowlist), then
+**Next task:** Finish RE-1 (manifest validator), then RE-5 (HTTP transport + host allowlist), then
 RE-6 (extension manager/store), then RE-7/RE-8. These are ordinary defensive parsing and
 validation tasks for JSON recipe data: implement with offline tests and commit each item.
 Start without asking; stop only for a real blocker.

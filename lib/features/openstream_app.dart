@@ -355,8 +355,8 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
                         ),
                         onSubmitted: (_) => _search(),
                       ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                      Wrap(
+                        alignment: WrapAlignment.end,
                         children: [
                           TextButton(
                             onPressed: () => Navigator.pop(context),

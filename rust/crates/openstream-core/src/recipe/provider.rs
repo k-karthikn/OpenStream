@@ -104,4 +104,24 @@ impl SearchProvider for RecipeExtension {
             )),
         }
     }
+    async fn resolve_flow(
+        &self,
+        context: &ExtensionContext,
+        result: &SearchResult,
+    ) -> ExtResult<Option<FlowOutcome>> {
+        let mut values = context.settings.clone();
+        values.insert("title".into(), json!(result.title));
+        values.insert("url".into(), json!(result.url));
+        values.insert("source".into(), json!(result.source));
+        Ok(execute(&self.recipe.resolve, values, self.documents.as_ref())?.flow)
+    }
+
+    async fn resume_flow(
+        &self,
+        _: &ExtensionContext,
+        continuation: Value,
+        choice_id: &str,
+    ) -> ExtResult<FlowOutcome> {
+        super::resume(continuation, choice_id, self.documents.as_ref())
+    }
 }

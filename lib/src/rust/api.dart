@@ -7,8 +7,9 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `to_dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `flow_dto`, `to_dto`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `FlowSession`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<void> initialize({
   required String data,
@@ -52,6 +53,33 @@ Future<SearchResponseDto> search({
 Future<MediaDto?> resolve({required SearchItemDto item}) =>
     RustLib.instance.api.crateApiResolve(item: item);
 
+Future<FlowDto> beginFlow({required SearchItemDto item}) =>
+    RustLib.instance.api.crateApiBeginFlow(item: item);
+
+Future<FlowDto> continueFlow({required int token, required String choice}) =>
+    RustLib.instance.api.crateApiContinueFlow(token: token, choice: choice);
+
+Future<void> cancelFlow({required int token}) =>
+    RustLib.instance.api.crateApiCancelFlow(token: token);
+
+class ChoiceDto {
+  final String id;
+  final String label;
+
+  const ChoiceDto({required this.id, required this.label});
+
+  @override
+  int get hashCode => id.hashCode ^ label.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChoiceDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          label == other.label;
+}
+
 class ExtensionDto {
   final String id;
   final String name;
@@ -85,6 +113,41 @@ class ExtensionDto {
           version == other.version &&
           enabled == other.enabled &&
           selected == other.selected;
+}
+
+class FlowDto {
+  final String kind;
+  final MediaDto? media;
+  final String? title;
+  final List<ChoiceDto> options;
+  final int? token;
+
+  const FlowDto({
+    required this.kind,
+    this.media,
+    this.title,
+    required this.options,
+    this.token,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      media.hashCode ^
+      title.hashCode ^
+      options.hashCode ^
+      token.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FlowDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          media == other.media &&
+          title == other.title &&
+          options == other.options &&
+          token == other.token;
 }
 
 class MediaDto {

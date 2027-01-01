@@ -82,6 +82,27 @@ pub trait SearchProvider: Send + Sync {
     ) -> ExtResult<Option<MediaRequest>> {
         Ok(None)
     }
+    async fn resolve_flow(
+        &self,
+        context: &ExtensionContext,
+        result: &SearchResult,
+    ) -> ExtResult<Option<FlowOutcome>> {
+        Ok(self
+            .resolve(context, result)
+            .await?
+            .map(|request| FlowOutcome::Ready { request }))
+    }
+
+    async fn resume_flow(
+        &self,
+        _context: &ExtensionContext,
+        _continuation: Value,
+        _choice_id: &str,
+    ) -> ExtResult<FlowOutcome> {
+        Err(ExtError::Extension(
+            "This provider has no continuation".into(),
+        ))
+    }
 }
 
 #[async_trait]

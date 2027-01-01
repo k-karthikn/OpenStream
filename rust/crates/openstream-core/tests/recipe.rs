@@ -65,3 +65,37 @@ async fn recipe_participates_in_global_search() -> Result<(), Box<dyn std::error
     assert_eq!(media.url, "https://example.invalid/item");
     Ok(())
 }
+
+#[test]
+fn choice_resumes_with_selected_entry() -> Result<(), Box<dyn std::error::Error>> {
+    use openstream_core::api::recipe::RecipeStep;
+    use openstream_core::recipe::resume;
+    let steps: Vec<RecipeStep> = serde_json::from_value(json!([
+        {"op":"choices", "input":"releases", "label":"title"},
+        {"op":"emit_media", "input":"releases", "kind":"stream"}
+    ]))?;
+    let values = BTreeMap::from([(
+        "releases".into(),
+        json!([
+            {"title":"First", "url":"https://example.invalid/first"},
+            {"title":"Second", "url":"https://example.invalid/second"}
+        ]),
+    )]);
+    let flow = execute(&steps, values, &Fixture)?
+        .flow
+        .ok_or("missing flow")?;
+    let FlowOutcome::Choice {
+        prompt,
+        continuation,
+    } = flow
+    else {
+        return Err("expected choice".into());
+    };
+    assert_eq!(prompt.options.len(), 2);
+    let FlowOutcome::Ready { request } = resume(continuation.clone(), "1", &Fixture)? else {
+        return Err("expected media".into());
+    };
+    assert_eq!(request.title, "Second");
+    assert!(resume(continuation, "9", &Fixture).is_err());
+    Ok(())
+}

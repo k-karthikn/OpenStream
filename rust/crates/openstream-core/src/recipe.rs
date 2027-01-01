@@ -31,7 +31,7 @@ pub fn execute(
     documents: &dyn Documents,
 ) -> ExtResult<RecipeOutput> {
     let mut result = RecipeOutput::default();
-    for step in steps {
+    for (step_index, step) in steps.iter().enumerate() {
         match step {
             RecipeStep::Url { template, output } | RecipeStep::Format { template, output } => {
                 values.insert(output.clone(), Value::String(render(template, &values, 0)?));
@@ -253,23 +253,29 @@ pub fn execute(
                 let options = entries
                     .iter()
                     .enumerate()
-                    .map(|(index, entry)| ChoiceOption {
-                        id: index.to_string(),
-                        label: entry
+                    .map(|(index, entry)| {
+                        let text = entry
                             .get(label)
                             .map(string)
-                            .transpose()
-                            .unwrap_or_default()
-                            .unwrap_or_default(),
+                            .transpose()?
+                            .unwrap_or_else(|| index.to_string());
+                        Ok(ChoiceOption {
+                            id: index.to_string(),
+                            label: text,
+                        })
                     })
-                    .collect();
+                    .collect::<ExtResult<Vec<_>>>()?;
                 result.flow = Some(FlowOutcome::Choice {
                     prompt: ChoicePrompt {
                         title: label.clone(),
                         options,
                     },
-                    continuation: json!(entries),
+                    continuation: json!({
+                        "values": values, "steps": &steps[step_index + 1..],
+                        "input": input, "entries": entries,
+                    }),
                 });
+                return Ok(result);
             }
             RecipeStep::Crawl {
                 input,
@@ -341,4 +347,29 @@ fn render(template: &str, values: &BTreeMap<String, Value>, index: usize) -> Ext
     }
     output.push_str(rest);
     Ok(output)
+}
+
+/// Resume a choice returned by the recipe interpreter.
+pub fn resume(
+    continuation: Value,
+    choice_id: &str,
+    documents: &dyn Documents,
+) -> ExtResult<FlowOutcome> {
+    let mut values: BTreeMap<String, Value> =
+        serde_json::from_value(continuation["values"].clone()).map_err(invalid)?;
+    let steps: Vec<RecipeStep> =
+        serde_json::from_value(continuation["steps"].clone()).map_err(invalid)?;
+    let input = continuation["input"]
+        .as_str()
+        .ok_or_else(|| invalid("Missing choice input"))?;
+    let index: usize = choice_id.parse().map_err(invalid)?;
+    let entry = continuation["entries"]
+        .as_array()
+        .and_then(|entries| entries.get(index))
+        .ok_or_else(|| invalid("Unknown choice"))?
+        .clone();
+    values.insert(input.to_owned(), entry);
+    execute(&steps, values, documents)?
+        .flow
+        .ok_or_else(|| invalid("No flow outcome"))
 }

@@ -230,3 +230,151 @@ pub async fn resolve(item: SearchItemDto) -> Result<Option<MediaDto>, String> {
         headers_required: request.referer.is_some() || !request.headers.is_empty(),
     }))
 }
+
+use openstream_core::api::{ExtensionContext, FlowOutcome, SearchProvider};
+use std::{
+    collections::HashMap,
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering},
+    },
+};
+
+struct FlowSession {
+    provider: Arc<dyn SearchProvider>,
+    context: ExtensionContext,
+    continuation: serde_json::Value,
+}
+
+static FLOWS: OnceLock<Mutex<HashMap<u32, FlowSession>>> = OnceLock::new();
+static NEXT_FLOW: AtomicU32 = AtomicU32::new(1);
+
+#[derive(Debug, Clone)]
+pub struct ChoiceDto {
+    pub id: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct FlowDto {
+    pub kind: String,
+    pub media: Option<MediaDto>,
+    pub title: Option<String>,
+    pub options: Vec<ChoiceDto>,
+    pub token: Option<u32>,
+}
+
+pub async fn begin_flow(item: SearchItemDto) -> Result<FlowDto, String> {
+    let result = openstream_core::api::SearchResult {
+        title: item.title,
+        url: item.url,
+        source: item.source,
+        year: item.year,
+        referer: None,
+        kind: None,
+        score: 0.0,
+    };
+    let (provider, context) = {
+        let runtime = RUNTIME
+            .get()
+            .ok_or("Not initialized")?
+            .lock()
+            .map_err(|e| e.to_string())?;
+        runtime.resolve_source(&result).map_err(|e| e.to_string())?
+    };
+    let flow = provider
+        .resolve_flow(&context, &result)
+        .await
+        .map_err(|e| e.to_string())?
+        .unwrap_or(FlowOutcome::Cancelled);
+    flow_dto(flow, provider, context)
+}
+
+pub async fn continue_flow(token: u32, choice: String) -> Result<FlowDto, String> {
+    let session = FLOWS
+        .get_or_init(Default::default)
+        .lock()
+        .map_err(|e| e.to_string())?
+        .remove(&token)
+        .ok_or("Unknown flow")?;
+    let flow = session
+        .provider
+        .resume_flow(&session.context, session.continuation, &choice)
+        .await
+        .map_err(|e| e.to_string())?;
+    flow_dto(flow, session.provider, session.context)
+}
+
+pub fn cancel_flow(token: u32) -> Result<(), String> {
+    FLOWS
+        .get_or_init(Default::default)
+        .lock()
+        .map_err(|e| e.to_string())?
+        .remove(&token);
+    Ok(())
+}
+
+fn flow_dto(
+    flow: FlowOutcome,
+    provider: Arc<dyn SearchProvider>,
+    context: ExtensionContext,
+) -> Result<FlowDto, String> {
+    match flow {
+        FlowOutcome::Ready { request } => Ok(FlowDto {
+            kind: "ready".into(),
+            media: Some(MediaDto {
+                url: request.url,
+                title: request.title,
+                kind: match request.kind {
+                    openstream_core::api::MediaKind::Media => "media",
+                    openstream_core::api::MediaKind::Stream => "stream",
+                    openstream_core::api::MediaKind::Magnet => "magnet",
+                }
+                .into(),
+                headers_required: request.referer.is_some() || !request.headers.is_empty(),
+            }),
+            title: None,
+            options: vec![],
+            token: None,
+        }),
+        FlowOutcome::Choice {
+            prompt,
+            continuation,
+        } => {
+            let token = NEXT_FLOW.fetch_add(1, Ordering::Relaxed);
+            FLOWS
+                .get_or_init(Default::default)
+                .lock()
+                .map_err(|e| e.to_string())?
+                .insert(
+                    token,
+                    FlowSession {
+                        provider,
+                        context,
+                        continuation,
+                    },
+                );
+            Ok(FlowDto {
+                kind: "choice".into(),
+                media: None,
+                title: Some(prompt.title),
+                options: prompt
+                    .options
+                    .into_iter()
+                    .map(|option| ChoiceDto {
+                        id: option.id,
+                        label: option.label,
+                    })
+                    .collect(),
+                token: Some(token),
+            })
+        }
+        FlowOutcome::Cancelled => Ok(FlowDto {
+            kind: "cancelled".into(),
+            media: None,
+            title: None,
+            options: vec![],
+            token: None,
+        }),
+    }
+}

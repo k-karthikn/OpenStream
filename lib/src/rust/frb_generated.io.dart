@@ -40,10 +40,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_u_16(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  ChoiceDto dco_decode_choice_dto(dynamic raw);
+
+  @protected
   ExtensionDto dco_decode_extension_dto(dynamic raw);
 
   @protected
+  FlowDto dco_decode_flow_dto(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<ChoiceDto> dco_decode_list_choice_dto(dynamic raw);
 
   @protected
   List<ExtensionDto> dco_decode_list_extension_dto(dynamic raw);
@@ -58,10 +70,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MediaDto dco_decode_media_dto(dynamic raw);
 
   @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
   MediaDto? dco_decode_opt_box_autoadd_media_dto(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
   SearchItemDto dco_decode_search_item_dto(dynamic raw);
@@ -105,10 +123,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  ChoiceDto sse_decode_choice_dto(SseDeserializer deserializer);
+
+  @protected
   ExtensionDto sse_decode_extension_dto(SseDeserializer deserializer);
 
   @protected
+  FlowDto sse_decode_flow_dto(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<ChoiceDto> sse_decode_list_choice_dto(SseDeserializer deserializer);
 
   @protected
   List<ExtensionDto> sse_decode_list_extension_dto(
@@ -127,10 +157,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MediaDto sse_decode_media_dto(SseDeserializer deserializer);
 
   @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
   MediaDto? sse_decode_opt_box_autoadd_media_dto(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
   SearchItemDto sse_decode_search_item_dto(SseDeserializer deserializer);
@@ -186,10 +222,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_choice_dto(ChoiceDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_extension_dto(ExtensionDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_flow_dto(FlowDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_choice_dto(
+    List<ChoiceDto> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_extension_dto(
@@ -213,6 +264,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_media_dto(MediaDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_media_dto(
     MediaDto? self,
     SseSerializer serializer,
@@ -220,6 +274,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_search_item_dto(SearchItemDto self, SseSerializer serializer);

@@ -27,10 +27,54 @@ class FakeRepository implements OpenStreamRepository {
     required bool selected,
   }) async {}
   @override
-  Future<api.MediaDto?> resolve(api.SearchItemDto item) async => null;
+  Future<api.FlowDto> beginFlow(api.SearchItemDto item) async =>
+      const api.FlowDto(kind: 'cancelled', options: []);
+  @override
+  Future<api.FlowDto> continueFlow(int token, String choice) async =>
+      const api.FlowDto(kind: 'cancelled', options: []);
+  @override
+  Future<void> cancelFlow(int token) async {}
   @override
   Future<api.SearchResponseDto> search(String query, int? year) async =>
       const api.SearchResponseDto(results: [], coverage: [], truncated: false);
+}
+
+class ChoiceRepository extends FakeRepository {
+  @override
+  Future<api.SearchResponseDto> search(String query, int? year) async =>
+      const api.SearchResponseDto(
+        results: [
+          api.SearchItemDto(
+            title: 'Example',
+            url: 'https://example.invalid/item',
+            source: 'fixture',
+          ),
+        ],
+        coverage: [],
+        truncated: false,
+      );
+
+  @override
+  Future<api.FlowDto> beginFlow(api.SearchItemDto item) async =>
+      const api.FlowDto(
+        kind: 'choice',
+        title: 'Release',
+        token: 1,
+        options: [api.ChoiceDto(id: '0', label: '1080p')],
+      );
+
+  @override
+  Future<api.FlowDto> continueFlow(int token, String choice) async =>
+      const api.FlowDto(
+        kind: 'ready',
+        options: [],
+        media: api.MediaDto(
+          url: 'https://example.invalid/media',
+          title: 'Example',
+          kind: 'stream',
+          headersRequired: false,
+        ),
+      );
 }
 
 void main() {
@@ -68,5 +112,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Extensions'), findsOneWidget);
     expect(find.text('No extensions installed yet.'), findsOneWidget);
+  });
+  testWidgets('resolve choices continue to external handoff', (tester) async {
+    await tester.pumpWidget(OpenStreamApp(repository: ChoiceRepository()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start a search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Example');
+    await tester.tap(find.text('Search').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Example'));
+    await tester.pumpAndSettle();
+    expect(find.text('Release'), findsOneWidget);
+    await tester.tap(find.text('1080p'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open externally'), findsOneWidget);
   });
 }

@@ -132,8 +132,56 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
 
   Future<void> _resolve(api.SearchItemDto item) async {
     try {
-      final media = await widget.repository.resolve(item);
+      var flow = await widget.repository.beginFlow(item);
+      while (flow.kind == 'choice' && flow.token != null) {
+        final token = flow.token!;
+        if (!mounted) {
+          await widget.repository.cancelFlow(token);
+          return;
+        }
+        final context = _navigator.currentContext!;
+        if (!context.mounted) {
+          await widget.repository.cancelFlow(token);
+          return;
+        }
+        final choice = await showModalBottomSheet<String>(
+          context: context,
+          showDragHandle: true,
+          builder: (sheetContext) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    flow.title ?? 'Choose an option',
+                    style: Theme.of(sheetContext).textTheme.titleLarge,
+                  ),
+                ),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final option in flow.options)
+                        ListTile(
+                          title: Text(option.label),
+                          onTap: () => Navigator.pop(sheetContext, option.id),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        if (choice == null) {
+          await widget.repository.cancelFlow(token);
+          return;
+        }
+        flow = await widget.repository.continueFlow(token, choice);
+      }
       if (!mounted) return;
+      final media = flow.media;
       final context = _navigator.currentContext!;
       if (!context.mounted) return;
       if (media == null) {

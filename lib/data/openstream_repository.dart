@@ -11,7 +11,9 @@ abstract interface class OpenStreamRepository {
     required bool selected,
   });
   Future<api.SearchResponseDto> search(String query, int? year);
-  Future<api.MediaDto?> resolve(api.SearchItemDto item);
+  Future<api.FlowDto> beginFlow(api.SearchItemDto item);
+  Future<api.FlowDto> continueFlow(int token, String choice);
+  Future<void> cancelFlow(int token);
 }
 
 class RustOpenStreamRepository implements OpenStreamRepository {
@@ -50,6 +52,11 @@ class RustOpenStreamRepository implements OpenStreamRepository {
   Future<api.SearchResponseDto> search(String query, int? year) =>
       api.search(query: query, year: year, limit: 100);
   @override
-  Future<api.MediaDto?> resolve(api.SearchItemDto item) =>
-      api.resolve(item: item);
+  Future<api.FlowDto> beginFlow(api.SearchItemDto item) =>
+      api.beginFlow(item: item);
+  @override
+  Future<api.FlowDto> continueFlow(int token, String choice) =>
+      api.continueFlow(token: token, choice: choice);
+  @override
+  Future<void> cancelFlow(int token) => api.cancelFlow(token: token);
 }

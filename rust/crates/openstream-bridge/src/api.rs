@@ -13,6 +13,26 @@ use std::{
 
 static RUNTIME: OnceLock<Mutex<Runtime>> = OnceLock::new();
 
+#[derive(Debug, Clone)]
+pub struct AppUpdateDto {
+    pub version: String,
+    pub notes: String,
+    pub page: String,
+}
+
+pub async fn check_app_update(feed: String) -> Result<Option<AppUpdateDto>, String> {
+    let installed =
+        semver::Version::parse(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?;
+    let release = openstream_core::updates::check_release(&feed, &installed)
+        .await
+        .map_err(|error| error.to_string())?;
+    Ok(release.map(|release| AppUpdateDto {
+        version: release.version.to_string(),
+        notes: release.notes,
+        page: release.page,
+    }))
+}
+
 pub fn initialize(data: String, cache: String, downloads: String) -> Result<(), String> {
     let config = Config::load(&PathBuf::from(&data).join("settings.json"))
         .map_err(|error| error.to_string())?;

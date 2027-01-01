@@ -9,7 +9,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `flow_dto`, `to_dto`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `FlowSession`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+
+Future<AppUpdateDto?> checkAppUpdate({required String feed}) =>
+    RustLib.instance.api.crateApiCheckAppUpdate(feed: feed);
 
 Future<void> initialize({
   required String data,
@@ -71,6 +74,30 @@ Future<List<DownloadDto>> listDownloads() =>
 
 Future<bool> cancelDownload({required BigInt id}) =>
     RustLib.instance.api.crateApiCancelDownload(id: id);
+
+class AppUpdateDto {
+  final String version;
+  final String notes;
+  final String page;
+
+  const AppUpdateDto({
+    required this.version,
+    required this.notes,
+    required this.page,
+  });
+
+  @override
+  int get hashCode => version.hashCode ^ notes.hashCode ^ page.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AppUpdateDto &&
+          runtimeType == other.runtimeType &&
+          version == other.version &&
+          notes == other.notes &&
+          page == other.page;
+}
 
 class ChoiceDto {
   final String id;

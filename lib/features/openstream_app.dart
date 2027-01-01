@@ -39,6 +39,7 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
   final _downloads = ValueNotifier<List<api.DownloadDto>>([]);
   Timer? _downloadTimer;
   bool _refreshingDownloads = false;
+  bool _checkingUpdate = false;
 
   @override
   void initState() {
@@ -178,6 +179,62 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
         ],
       ),
     );
+  }
+
+  Future<void> _checkAppUpdate() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    try {
+      final update = await widget.repository.checkAppUpdate();
+      final context = _navigator.currentContext;
+      if (context == null || !context.mounted) return;
+      if (update == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('OpenStream is up to date')),
+        );
+        return;
+      }
+      setState(() => _checkingUpdate = false);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Update OpenStream?'),
+          content: SingleChildScrollView(
+            child: Text('Version ${update.version}\n\n${update.notes}'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Not now'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Update'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed == true && context.mounted) {
+        final opened = await launchUrl(
+          Uri.parse(update.page),
+          mode: LaunchMode.externalApplication,
+        );
+        if (!opened && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not open the release page')),
+          );
+        }
+      }
+    } catch (error) {
+      final context = _navigator.currentContext;
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Update check failed: $error')));
+      }
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
   }
 
   Future<void> _load() async {
@@ -865,6 +922,17 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
             appBar: AppBar(
               title: const Text('OpenStream'),
               actions: [
+                IconButton(
+                  tooltip: 'Update app',
+                  onPressed: _checkingUpdate ? null : _checkAppUpdate,
+                  icon: _checkingUpdate
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.system_update_alt),
+                ),
                 IconButton(
                   tooltip: 'Downloads',
                   onPressed: _downloadsSheet,

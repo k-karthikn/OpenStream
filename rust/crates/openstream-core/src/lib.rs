@@ -9,3 +9,4 @@ pub mod matching;
 pub mod recipe;
 pub mod runtime;
 pub mod search;
+pub mod updates;

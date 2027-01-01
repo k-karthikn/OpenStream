@@ -27,7 +27,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AppUpdateDto dco_decode_app_update_dto(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  AppUpdateDto dco_decode_box_autoadd_app_update_dto(dynamic raw);
 
   @protected
   MediaDto dco_decode_box_autoadd_media_dto(dynamic raw);
@@ -84,6 +90,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  AppUpdateDto? dco_decode_opt_box_autoadd_app_update_dto(dynamic raw);
+
+  @protected
   MediaDto? dco_decode_opt_box_autoadd_media_dto(dynamic raw);
 
   @protected
@@ -120,7 +129,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AppUpdateDto sse_decode_app_update_dto(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  AppUpdateDto sse_decode_box_autoadd_app_update_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   MediaDto sse_decode_box_autoadd_media_dto(SseDeserializer deserializer);
@@ -183,6 +200,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  AppUpdateDto? sse_decode_opt_box_autoadd_app_update_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MediaDto? sse_decode_opt_box_autoadd_media_dto(SseDeserializer deserializer);
 
   @protected
@@ -224,7 +246,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_app_update_dto(AppUpdateDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_app_update_dto(
+    AppUpdateDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_media_dto(
@@ -306,6 +337,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_app_update_dto(
+    AppUpdateDto? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_media_dto(

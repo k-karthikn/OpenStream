@@ -30,6 +30,8 @@ class FakeRepository implements OpenStreamRepository {
     ),
   ];
   @override
+  Future<api.AppUpdateDto?> checkAppUpdate() async => null;
+  @override
   Future<void> setExtension(
     api.ExtensionDto extension, {
     required bool enabled,
@@ -83,6 +85,15 @@ class EmptyRepository extends FakeRepository {
   Future<List<api.ExtensionDto>> extensions() async => [];
 }
 
+class UpdateRepository extends FakeRepository {
+  @override
+  Future<api.AppUpdateDto?> checkAppUpdate() async => const api.AppUpdateDto(
+    version: '0.2.0',
+    notes: 'New features',
+    page: 'https://example.invalid/release',
+  );
+}
+
 class ChoiceRepository extends FakeRepository {
   @override
   Future<api.SearchResponseDto> search(String query, int? year) async =>
@@ -122,6 +133,17 @@ class ChoiceRepository extends FakeRepository {
 }
 
 void main() {
+  testWidgets('app update asks for confirmation', (tester) async {
+    await tester.pumpWidget(OpenStreamApp(repository: UpdateRepository()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Update app'));
+    await tester.pumpAndSettle();
+    expect(find.text('Update OpenStream?'), findsOneWidget);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Update OpenStream?'), findsNothing);
+  });
+
   testWidgets('search requires a selected extension', (tester) async {
     await tester.pumpWidget(OpenStreamApp(repository: EmptyRepository()));
     await tester.pumpAndSettle();

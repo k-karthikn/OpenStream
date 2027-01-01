@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+
 import '../src/rust/api.dart' as api;
 import '../src/rust/frb_generated.dart';
 
@@ -17,6 +21,7 @@ abstract interface class OpenStreamRepository {
   Future<BigInt> startDownload(String url, String title);
   Future<List<api.DownloadDto>> downloads();
   Future<bool> cancelDownload(BigInt id);
+  Future<api.AppUpdateDto?> checkAppUpdate();
 }
 
 class RustOpenStreamRepository implements OpenStreamRepository {
@@ -69,4 +74,11 @@ class RustOpenStreamRepository implements OpenStreamRepository {
   Future<List<api.DownloadDto>> downloads() => api.listDownloads();
   @override
   Future<bool> cancelDownload(BigInt id) => api.cancelDownload(id: id);
+  @override
+  Future<api.AppUpdateDto?> checkAppUpdate() async {
+    final config = jsonDecode(
+      await rootBundle.loadString('assets/release-feed.json'),
+    ) as Map<String, dynamic>;
+    return api.checkAppUpdate(feed: config['feed'] as String);
+  }
 }

@@ -20,6 +20,8 @@ repository (or in a recipe URL the user adds).
 
 Implementation is in progress. The Rust foundation and Flutter shell are being integrated. See the
 progress checklist in [docs/migration-plan.md](docs/migration-plan.md).
+The current app shell starts with an empty extension registry. See
+[building](docs/building.md) for setup and verification.
 
 ## Docs
 

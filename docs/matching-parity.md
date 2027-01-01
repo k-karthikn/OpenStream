@@ -13,5 +13,5 @@ outcomes. The remaining outcomes have no parity evidence yet.
 
 To repeat the full gate, copy the local reference matching module into a temporary
 Python project, scaffold it with `rust-anything bridge`, record cases, and use the
-Rust implementation from `src/matching.rs` as the port. Run the tool's build, diff,
+Rust implementation from `rust/crates/openstream-core/src/matching.rs` as the port. Run the tool's build, diff,
 shadow and gate steps against that temporary project.

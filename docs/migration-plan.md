@@ -11,8 +11,8 @@ Update this checklist after each coherent commit.
 - [ ] Phase 4 — Platform hardening and packaging
 - [ ] Phase 5 — Release polish
 
-**Next task:** Phase 1 — complete the remaining runtime services and fixture coverage.
-The Flutter shell and generated bridge are available for incremental integration.
+**Next task:** Phase 1 — finish extension lifecycle and runtime integration. The
+Flutter shell and generated bridge are available for incremental integration.
 
 Phase 1 progress
 - [x] Edition 2024 workspace, minimal core/bridge crates, fmt and Clippy configuration.
@@ -20,8 +20,15 @@ Phase 1 progress
   and serialization/contract tests.
 - [x] Initial configuration, paths, concurrent search and handoff decisions with tests.
 - [x] Compiled extension registration, selection and search integration tests.
-- [x] Flutter shell, generated settings/search bridge, responsive sidebar and Linux native
-  packaging. Platform builds and full extension integration remain pending.
+- [x] Flutter shell, generated settings/search/resolve bridge, responsive sidebar and
+  Linux native packaging.
+- [x] Offline recipe execution, fixture search/resolve integration, JSON cache, streaming
+  download core and title matching parity gate.
+- [x] Android native packaging and debug APK build. iOS build wiring is present and
+  requires macOS verification.
+- [ ] Complete extension lifecycle, remote recipe handling and production bundle integration.
+- [ ] Complete HTTP-backed runtime integration, aggregate and choice continuation flows,
+  download UI and remaining feature-plan tasks.
 
 Decisions recorded 2027-01-01
 - Defer the optional developer CLI until the runtime needs a harness.

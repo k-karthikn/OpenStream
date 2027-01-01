@@ -39,6 +39,9 @@ Phase 1 progress
   build verified locally. Other platform jobs require their respective runners.
 - [x] Sidebar shows search selection and provides a visible enable/disable management
   action. Widget tests cover selection and state changes.
+- [x] Core bundle registration accepts compiled extensions and embedded recipes,
+  with offline registration tests. The companion bundle and app initialization
+  integration remain pending.
 - [ ] RE-1: strict recipe manifest validator and limit constants (manifest size cap,
   schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
 - [ ] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist

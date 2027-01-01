@@ -53,7 +53,7 @@ class RustOpenStreamRepository implements OpenStreamRepository {
   );
   @override
   Future<api.SearchResponseDto> search(String query, int? year) =>
-      api.search(query: query, year: year, limit: 100);
+      api.search(query: query, year: year, limit: 0xffffffff);
   @override
   Future<api.FlowDto> beginFlow(api.SearchItemDto item) =>
       api.beginFlow(item: item);

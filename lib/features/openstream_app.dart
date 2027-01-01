@@ -403,81 +403,107 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
     showModalBottomSheet<void>(
       context: _navigator.currentContext!,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => StatefulBuilder(
         builder: (context, refresh) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Appearance',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  children: ['dark', 'light', 'system']
-                      .map(
-                        (mode) => ChoiceChip(
-                          label: Text(
-                            mode[0].toUpperCase() + mode.substring(1),
-                          ),
-                          selected: _settings.theme == mode,
-                          onSelected: (_) async {
-                            await _saveSettings(
-                              api.SettingsDto(
-                                theme: mode,
-                                accent: _settings.accent,
-                                searchLimit: _settings.searchLimit,
-                              ),
-                            );
-                            if (context.mounted) {
-                              refresh(() {});
-                            }
-                          },
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 16),
-                const Text('Accent'),
-                Wrap(
-                  spacing: 8,
-                  children:
-                      [
-                            'brand',
-                            'lime',
-                            'sky',
-                            'orange',
-                            'violet',
-                            'pink',
-                            'red',
-                            'teal',
-                            'gold',
-                          ]
-                          .map(
-                            (accent) => ChoiceChip(
-                              label: Text(accent),
-                              selected: _settings.accent == accent,
-                              onSelected: (_) async {
-                                await _saveSettings(
-                                  api.SettingsDto(
-                                    theme: _settings.theme,
-                                    accent: accent,
-                                    searchLimit: _settings.searchLimit,
-                                  ),
-                                );
-                                if (context.mounted) {
-                                  refresh(() {});
-                                }
-                              },
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Appearance',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    children: ['dark', 'light', 'system']
+                        .map(
+                          (mode) => ChoiceChip(
+                            label: Text(
+                              mode[0].toUpperCase() + mode.substring(1),
                             ),
-                          )
-                          .toList(),
-                ),
-              ],
+                            selected: _settings.theme == mode,
+                            onSelected: (_) async {
+                              await _saveSettings(
+                                api.SettingsDto(
+                                  theme: mode,
+                                  accent: _settings.accent,
+                                  searchLimit: _settings.searchLimit,
+                                ),
+                              );
+                              if (context.mounted) {
+                                refresh(() {});
+                              }
+                            },
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Accent'),
+                  Wrap(
+                    spacing: 8,
+                    children:
+                        [
+                              'brand',
+                              'lime',
+                              'sky',
+                              'orange',
+                              'violet',
+                              'pink',
+                              'red',
+                              'teal',
+                              'gold',
+                            ]
+                            .map(
+                              (accent) => ChoiceChip(
+                                label: Text(accent),
+                                selected: _settings.accent == accent,
+                                onSelected: (_) async {
+                                  await _saveSettings(
+                                    api.SettingsDto(
+                                      theme: _settings.theme,
+                                      accent: accent,
+                                      searchLimit: _settings.searchLimit,
+                                    ),
+                                  );
+                                  if (context.mounted) {
+                                    refresh(() {});
+                                  }
+                                },
+                              ),
+                            )
+                            .toList(),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Maximum search results'),
+                  Wrap(
+                    spacing: 8,
+                    children: [25, 50, 100, 200]
+                        .map(
+                          (limit) => ChoiceChip(
+                            label: Text('$limit'),
+                            selected: _settings.searchLimit == limit,
+                            onSelected: (_) async {
+                              await _saveSettings(
+                                api.SettingsDto(
+                                  theme: _settings.theme,
+                                  accent: _settings.accent,
+                                  searchLimit: limit,
+                                ),
+                              );
+                              if (context.mounted) refresh(() {});
+                            },
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -130,6 +130,10 @@ void main() {
     await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
     expect(repository.current.theme, 'light');
+    await tester.ensureVisible(find.text('50'));
+    await tester.tap(find.text('50'));
+    await tester.pumpAndSettle();
+    expect(repository.current.searchLimit, 50);
   });
 
   testWidgets('mobile layout opens extension drawer', (tester) async {

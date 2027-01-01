@@ -183,16 +183,16 @@ pub struct SearchResponseDto {
 
 /// Search the currently selected providers.
 pub async fn search(query: String, year: Option<u16>, limit: u32) -> SearchResponseDto {
-    let (sources, errors) = RUNTIME
+    let ((sources, errors), configured_limit) = RUNTIME
         .get()
         .and_then(|runtime| runtime.lock().ok())
-        .map(|runtime| runtime.search_plan())
-        .unwrap_or_default();
+        .map(|runtime| (runtime.search_plan(), runtime.config.search_limit))
+        .unwrap_or(((Vec::new(), Vec::new()), 0));
     let mut response = openstream_core::search::search(
         sources,
         &query,
         year,
-        limit as usize,
+        (limit as usize).min(configured_limit),
         Duration::from_secs(15),
     )
     .await;

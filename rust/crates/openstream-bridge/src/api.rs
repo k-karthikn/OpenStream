@@ -1,0 +1,192 @@
+//! Data transfer objects for the Flutter application.
+
+use openstream_core::config::{Accent, Config, ThemeMode};
+use openstream_core::{
+    config::{AppPaths, ExtensionState},
+    runtime::Runtime,
+};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Mutex, OnceLock},
+    time::Duration,
+};
+
+static RUNTIME: OnceLock<Mutex<Runtime>> = OnceLock::new();
+
+pub fn initialize(data: String, cache: String, downloads: String) -> Result<(), String> {
+    let config = Config::load(&PathBuf::from(&data).join("settings.json"))
+        .map_err(|error| error.to_string())?;
+    let paths = AppPaths {
+        data: data.into(),
+        cache: cache.into(),
+        downloads: downloads.into(),
+    };
+    RUNTIME
+        .set(Mutex::new(Runtime::new(config, paths)))
+        .map_err(|_| "Already initialized".to_owned())
+}
+
+#[derive(Debug, Clone)]
+pub struct ExtensionDto {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub enabled: bool,
+    pub selected: bool,
+}
+
+pub fn list_extensions() -> Result<Vec<ExtensionDto>, String> {
+    let runtime = RUNTIME
+        .get()
+        .ok_or("Not initialized")?
+        .lock()
+        .map_err(|e| e.to_string())?;
+    Ok(runtime
+        .extensions()
+        .map(|(manifest, state)| ExtensionDto {
+            id: manifest.id.clone(),
+            name: manifest.name.clone(),
+            version: manifest.version.to_string(),
+            enabled: state.enabled,
+            selected: state.selected,
+        })
+        .collect())
+}
+
+pub fn set_extension_state(id: String, enabled: bool, selected: bool) -> Result<(), String> {
+    let mut runtime = RUNTIME
+        .get()
+        .ok_or("Not initialized")?
+        .lock()
+        .map_err(|e| e.to_string())?;
+    if !runtime.extensions().any(|(manifest, _)| manifest.id == id) {
+        return Err("Unknown extension".into());
+    }
+    let mut config = runtime.config.clone();
+    config.extension_states.insert(
+        id,
+        ExtensionState {
+            enabled,
+            selected: enabled && selected,
+        },
+    );
+    config
+        .save(&runtime.paths.data.join("settings.json"))
+        .map_err(|e| e.to_string())?;
+    runtime.config = config;
+    Ok(())
+}
+
+#[derive(Debug, Clone)]
+pub struct SettingsDto {
+    pub theme: String,
+    pub accent: String,
+    pub search_limit: u32,
+}
+
+pub fn load_settings(path: String) -> Result<SettingsDto, String> {
+    let config = Config::load(Path::new(&path)).map_err(|error| error.to_string())?;
+    Ok(to_dto(config))
+}
+
+pub fn save_settings(path: String, settings: SettingsDto) -> Result<(), String> {
+    let theme = match settings.theme.as_str() {
+        "dark" => ThemeMode::Dark,
+        "light" => ThemeMode::Light,
+        "system" => ThemeMode::System,
+        _ => return Err("Unknown theme".into()),
+    };
+    let accent = match settings.accent.as_str() {
+        "brand" => Accent::Brand,
+        "lime" => Accent::Lime,
+        "sky" => Accent::Sky,
+        "orange" => Accent::Orange,
+        "violet" => Accent::Violet,
+        "pink" => Accent::Pink,
+        "red" => Accent::Red,
+        "teal" => Accent::Teal,
+        "gold" => Accent::Gold,
+        _ => return Err("Unknown accent".into()),
+    };
+    let mut config = Config::load(Path::new(&path)).map_err(|error| error.to_string())?;
+    config.theme = theme;
+    config.accent = accent;
+    config.search_limit = settings.search_limit as usize;
+    config
+        .save(Path::new(&path))
+        .map_err(|error| error.to_string())
+}
+
+fn to_dto(config: Config) -> SettingsDto {
+    SettingsDto {
+        theme: match config.theme {
+            ThemeMode::Dark => "dark",
+            ThemeMode::Light => "light",
+            ThemeMode::System => "system",
+        }
+        .into(),
+        accent: match config.accent {
+            Accent::Brand => "brand",
+            Accent::Lime => "lime",
+            Accent::Sky => "sky",
+            Accent::Orange => "orange",
+            Accent::Violet => "violet",
+            Accent::Pink => "pink",
+            Accent::Red => "red",
+            Accent::Teal => "teal",
+            Accent::Gold => "gold",
+        }
+        .into(),
+        search_limit: u32::try_from(config.search_limit).unwrap_or(u32::MAX),
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct SearchItemDto {
+    pub title: String,
+    pub url: String,
+    pub source: String,
+    pub year: Option<u16>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SearchResponseDto {
+    pub results: Vec<SearchItemDto>,
+    pub coverage: Vec<String>,
+    pub truncated: bool,
+}
+
+/// Search the currently selected providers.
+pub async fn search(query: String, year: Option<u16>, limit: u32) -> SearchResponseDto {
+    let sources = RUNTIME
+        .get()
+        .and_then(|runtime| runtime.lock().ok())
+        .map(|runtime| runtime.search_sources())
+        .unwrap_or_default();
+    let response = openstream_core::search::search(
+        sources,
+        &query,
+        year,
+        limit as usize,
+        Duration::from_secs(15),
+    )
+    .await;
+    SearchResponseDto {
+        results: response
+            .results
+            .into_iter()
+            .map(|item| SearchItemDto {
+                title: item.title,
+                url: item.url,
+                source: item.source,
+                year: item.year,
+            })
+            .collect(),
+        coverage: response
+            .coverage
+            .into_iter()
+            .map(|item| item.source)
+            .collect(),
+        truncated: response.truncated,
+    }
+}

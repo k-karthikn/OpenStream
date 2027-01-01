@@ -11,17 +11,22 @@ Update this checklist after each coherent commit.
 - [ ] Phase 4 — Platform hardening and packaging
 - [ ] Phase 5 — Release polish
 
-**Next task:** Phase 1 — continue runtime services after configuration, paths, search
-fan-out and handoff decisions.
+**Next task:** Phase 1 — complete the remaining runtime services and fixture coverage.
+The Flutter shell and generated bridge are available for incremental integration.
 
 Phase 1 progress
 - [x] Edition 2024 workspace, minimal core/bridge crates, fmt and Clippy configuration.
 - [x] Initial API types, extension registry and traits, typed flow outcomes, recipe schema v1
   and serialization/contract tests.
 - [x] Initial configuration, paths, concurrent search and handoff decisions with tests.
+- [x] Compiled extension registration, selection and search integration tests.
+- [x] Flutter shell, generated settings/search bridge, responsive sidebar and Linux native
+  packaging. Platform builds and full extension integration remain pending.
 
 Decisions recorded 2027-01-01
 - Defer the optional developer CLI until the runtime needs a harness.
+- Use the platform system directories for app data, cache and downloads. The app starts
+  with an empty registry until the extension bundle is integrated.
 - Use separate search and command registry namespaces. Choice continuations carry
   handler-owned JSON data, with choice IDs supplied on resume.
 - Keep recipe steps as a tagged, typed vocabulary with named inputs and outputs. The

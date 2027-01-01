@@ -1,0 +1,439 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/theme.dart';
+import '../data/openstream_repository.dart';
+import '../src/rust/api.dart' as api;
+
+class OpenStreamApp extends StatefulWidget {
+  const OpenStreamApp({super.key, required this.repository});
+  final OpenStreamRepository repository;
+
+  @override
+  State<OpenStreamApp> createState() => _OpenStreamAppState();
+}
+
+class _OpenStreamAppState extends State<OpenStreamApp> {
+  api.SettingsDto _settings = const api.SettingsDto(
+    theme: 'dark',
+    accent: 'brand',
+    searchLimit: 100,
+  );
+  List<api.ExtensionDto> _extensions = [];
+  api.SearchResponseDto? _results;
+  bool _loading = false;
+  String? _error;
+  String _filter = '';
+  String? _managed;
+  final _query = TextEditingController();
+  final _navigator = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final settings = await widget.repository.settings();
+      final extensions = await widget.repository.extensions();
+      if (!mounted) return;
+      setState(() {
+        _settings = settings;
+        _extensions = extensions;
+        _error = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    }
+  }
+
+  Future<void> _search() async {
+    final query = _query.text.trim();
+    if (query.isEmpty) return;
+    _navigator.currentState!.pop();
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.repository.search(query, null);
+      if (mounted) {
+        setState(() {
+          _results = result;
+          _filter = '';
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _openSearch() {
+    _query.clear();
+    showDialog<void>(
+      context: _navigator.currentContext!,
+      builder: (context) => AlertDialog(
+        title: const Text('Search OpenStream'),
+        content: TextField(
+          controller: _query,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Enter a title',
+            prefixIcon: Icon(Icons.search),
+          ),
+          onSubmitted: (_) => _search(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(onPressed: _search, child: const Text('Search')),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _changeExtension(
+    api.ExtensionDto extension,
+    bool enabled,
+    bool selected,
+  ) async {
+    try {
+      await widget.repository.setExtension(
+        extension,
+        enabled: enabled,
+        selected: selected,
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    }
+  }
+
+  Future<void> _saveSettings(api.SettingsDto settings) async {
+    try {
+      await widget.repository.saveSettings(settings);
+      if (mounted) setState(() => _settings = settings);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    }
+  }
+
+  void _settingsSheet() {
+    showModalBottomSheet<void>(
+      context: _navigator.currentContext!,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, refresh) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Appearance',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  children: ['dark', 'light', 'system']
+                      .map(
+                        (mode) => ChoiceChip(
+                          label: Text(
+                            mode[0].toUpperCase() + mode.substring(1),
+                          ),
+                          selected: _settings.theme == mode,
+                          onSelected: (_) async {
+                            await _saveSettings(
+                              api.SettingsDto(
+                                theme: mode,
+                                accent: _settings.accent,
+                                searchLimit: _settings.searchLimit,
+                              ),
+                            );
+                            if (context.mounted) {
+                              refresh(() {});
+                            }
+                          },
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 16),
+                const Text('Accent'),
+                Wrap(
+                  spacing: 8,
+                  children:
+                      [
+                            'brand',
+                            'lime',
+                            'sky',
+                            'orange',
+                            'violet',
+                            'pink',
+                            'red',
+                            'teal',
+                            'gold',
+                          ]
+                          .map(
+                            (accent) => ChoiceChip(
+                              label: Text(accent),
+                              selected: _settings.accent == accent,
+                              onSelected: (_) async {
+                                await _saveSettings(
+                                  api.SettingsDto(
+                                    theme: _settings.theme,
+                                    accent: accent,
+                                    searchLimit: _settings.searchLimit,
+                                  ),
+                                );
+                                if (context.mounted) {
+                                  refresh(() {});
+                                }
+                              },
+                            ),
+                          )
+                          .toList(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sidebar(StreamColors colors) => Material(
+    color: colors.elevated,
+    child: SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              'Extensions',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          Divider(height: 1, color: colors.line),
+          Expanded(
+            child: _extensions.isEmpty
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text(
+                        'No extensions installed yet.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: _extensions.length,
+                    itemBuilder: (context, index) {
+                      final item = _extensions[index];
+                      return ListTile(
+                        selected: _managed == item.id,
+                        leading: CircleAvatar(
+                          child: Text(
+                            item.name.isEmpty
+                                ? '?'
+                                : item.name[0].toUpperCase(),
+                          ),
+                        ),
+                        title: Text(item.name),
+                        subtitle: Text(
+                          '${item.version} · ${item.enabled ? 'Built-in' : 'Disabled'}',
+                        ),
+                        trailing: Icon(
+                          item.selected
+                              ? Icons.check_circle
+                              : Icons.circle_outlined,
+                        ),
+                        onTap: () {
+                          if (_managed != null) {
+                            setState(
+                              () => _managed = _managed == item.id
+                                  ? null
+                                  : item.id,
+                            );
+                          } else if (item.enabled) {
+                            _changeExtension(item, true, !item.selected);
+                          }
+                        },
+                        onLongPress: () => setState(() => _managed = item.id),
+                      );
+                    },
+                  ),
+          ),
+          if (_managed != null)
+            for (final item in _extensions.where((e) => e.id == _managed))
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () {
+                          _changeExtension(item, !item.enabled, !item.enabled);
+                          setState(() => _managed = null);
+                        },
+                        child: Text(item.enabled ? 'Disable' : 'Enable'),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => setState(() => _managed = null),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+          Divider(height: 1, color: colors.line),
+          ListTile(
+            leading: const Icon(Icons.tune),
+            title: const Text('Settings'),
+            onTap: _settingsSheet,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _mainPane(StreamColors colors) {
+    final items =
+        _results?.results
+            .where(
+              (item) =>
+                  item.title.toLowerCase().contains(_filter.toLowerCase()),
+            )
+            .toList() ??
+        [];
+    return Stack(
+      children: [
+        if (_loading)
+          const Center(child: CircularProgressIndicator())
+        else if (_error != null)
+          Center(child: Text(_error!))
+        else if (_results == null)
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.travel_explore, size: 56, color: colors.ink),
+                const SizedBox(height: 16),
+                Text(
+                  'Tap here to search',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Discover media across your extensions',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                TextButton(
+                  onPressed: _openSearch,
+                  child: const Text('Start a search'),
+                ),
+              ],
+            ),
+          )
+        else if (items.isEmpty)
+          const Center(child: Text('No results found'))
+        else
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        hintText: 'Filter results',
+                        prefixIcon: Icon(Icons.filter_list),
+                      ),
+                      onChanged: (value) => setState(() => _filter = value),
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: items.length,
+                      itemBuilder: (context, index) {
+                        final item = items[index];
+                        return ListTile(
+                          title: Text(item.title),
+                          subtitle: Text(item.source),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Positioned(
+          right: 20,
+          bottom: 20,
+          child: FloatingActionButton(
+            onPressed: _openSearch,
+            tooltip: 'Search',
+            child: const Icon(Icons.search),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark =
+        _settings.theme == 'dark' ||
+        (_settings.theme == 'system' &&
+            MediaQuery.platformBrightnessOf(context) == Brightness.dark);
+    final colors = StreamColors(dark, _settings.accent);
+    return MaterialApp(
+      title: 'OpenStream',
+      navigatorKey: _navigator,
+      theme: colors.theme,
+      home: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 720;
+          return Scaffold(
+            drawer: wide ? null : Drawer(child: _sidebar(colors)),
+            appBar: AppBar(
+              title: const Text('OpenStream'),
+              actions: [
+                IconButton(
+                  tooltip: 'Settings',
+                  onPressed: _settingsSheet,
+                  icon: const Icon(Icons.tune),
+                ),
+              ],
+            ),
+            body: wide
+                ? Row(
+                    children: [
+                      SizedBox(width: 296, child: _sidebar(colors)),
+                      VerticalDivider(width: 1, color: colors.line),
+                      Expanded(child: _mainPane(colors)),
+                    ],
+                  )
+                : _mainPane(colors),
+          );
+        },
+      ),
+    );
+  }
+}

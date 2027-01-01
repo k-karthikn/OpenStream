@@ -1,0 +1,5 @@
+rust_input: crate::api
+rust_root: rust/crates/openstream-bridge
+rust_output: rust/crates/openstream-bridge/src/frb_generated.rs
+dart_output: lib/src/rust
+dart_root: .

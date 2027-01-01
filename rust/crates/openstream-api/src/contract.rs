@@ -133,6 +133,12 @@ impl Registry {
         self.searches.get(id)
     }
 
+    pub fn searches(&self) -> impl Iterator<Item = (&str, &Arc<dyn SearchProvider>)> {
+        self.searches
+            .iter()
+            .map(|(id, provider)| (id.as_str(), provider))
+    }
+
     pub fn command(&self, id: &str) -> Option<&Arc<dyn CommandHandler>> {
         self.commands.get(id)
     }

@@ -1,0 +1,51 @@
+import '../src/rust/api.dart' as api;
+import '../src/rust/frb_generated.dart';
+
+abstract interface class OpenStreamRepository {
+  Future<api.SettingsDto> settings();
+  Future<void> saveSettings(api.SettingsDto settings);
+  Future<List<api.ExtensionDto>> extensions();
+  Future<void> setExtension(
+    api.ExtensionDto extension, {
+    required bool enabled,
+    required bool selected,
+  });
+  Future<api.SearchResponseDto> search(String query, int? year);
+}
+
+class RustOpenStreamRepository implements OpenStreamRepository {
+  RustOpenStreamRepository(this.dataDirectory);
+  final String dataDirectory;
+  String get settingsPath => '$dataDirectory/settings.json';
+
+  static Future<RustOpenStreamRepository> initialize({
+    required String data,
+    required String cache,
+    required String downloads,
+  }) async {
+    await RustLib.init();
+    await api.initialize(data: data, cache: cache, downloads: downloads);
+    return RustOpenStreamRepository(data);
+  }
+
+  @override
+  Future<api.SettingsDto> settings() => api.loadSettings(path: settingsPath);
+  @override
+  Future<void> saveSettings(api.SettingsDto settings) =>
+      api.saveSettings(path: settingsPath, settings: settings);
+  @override
+  Future<List<api.ExtensionDto>> extensions() => api.listExtensions();
+  @override
+  Future<void> setExtension(
+    api.ExtensionDto extension, {
+    required bool enabled,
+    required bool selected,
+  }) => api.setExtensionState(
+    id: extension.id,
+    enabled: enabled,
+    selected: selected,
+  );
+  @override
+  Future<api.SearchResponseDto> search(String query, int? year) =>
+      api.search(query: query, year: year, limit: 100);
+}

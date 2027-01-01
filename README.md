@@ -18,7 +18,7 @@ repository (or in a recipe URL the user adds).
 
 ## Status
 
-Docs approved; implementation active. Phase 1 (Rust core foundation) is next — see the
+Implementation is in progress. The Rust foundation and Flutter shell are being integrated. See the
 progress checklist in [docs/migration-plan.md](docs/migration-plan.md).
 
 ## Docs

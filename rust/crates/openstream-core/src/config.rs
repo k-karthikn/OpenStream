@@ -44,6 +44,7 @@ pub struct Config {
     pub accent: Accent,
     pub search_limit: usize,
     pub extensions: BTreeMap<String, BTreeMap<String, Value>>,
+    pub extension_states: BTreeMap<String, ExtensionState>,
 }
 
 impl Default for Config {
@@ -54,6 +55,22 @@ impl Default for Config {
             accent: Accent::Brand,
             search_limit: 100,
             extensions: BTreeMap::new(),
+            extension_states: BTreeMap::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExtensionState {
+    pub enabled: bool,
+    pub selected: bool,
+}
+
+impl Default for ExtensionState {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            selected: true,
         }
     }
 }

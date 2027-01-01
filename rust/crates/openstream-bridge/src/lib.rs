@@ -1,3 +1,4 @@
-//! Composition boundary for the future Flutter Rust bridge.
+//! Flutter composition boundary. The generated FFI module requires unsafe code.
 
-pub use openstream_core as core;
+pub mod api;
+mod frb_generated;

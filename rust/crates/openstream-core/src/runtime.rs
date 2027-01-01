@@ -1,0 +1,185 @@
+//! Composition of compiled extensions and their search providers.
+
+use crate::{
+    api::{ExtError, ExtResult, Extension, ExtensionContext, ExtensionManifest, Registry},
+    config::{AppPaths, Config, ExtensionState},
+    search::{self, SearchResponse, SearchSource},
+};
+use std::{collections::BTreeMap, time::Duration};
+
+struct Entry {
+    manifest: ExtensionManifest,
+    registry: Registry,
+}
+
+pub struct Runtime {
+    entries: BTreeMap<String, Entry>,
+    pub config: Config,
+    pub paths: AppPaths,
+}
+
+impl Runtime {
+    pub fn new(config: Config, paths: AppPaths) -> Self {
+        Self {
+            entries: BTreeMap::new(),
+            config,
+            paths,
+        }
+    }
+
+    pub fn register(&mut self, extension: &dyn Extension) -> ExtResult<()> {
+        let manifest = extension.manifest().clone();
+        if !crate::api::valid_id(&manifest.id) {
+            return Err(ExtError::InvalidManifest(manifest.id));
+        }
+        if self.entries.contains_key(&manifest.id) {
+            return Err(ExtError::Duplicate(manifest.id));
+        }
+        let mut registry = Registry::default();
+        extension.register(&mut registry)?;
+        self.entries
+            .insert(manifest.id.clone(), Entry { manifest, registry });
+        Ok(())
+    }
+
+    pub fn extensions(&self) -> impl Iterator<Item = (&ExtensionManifest, ExtensionState)> {
+        self.entries.values().map(|entry| {
+            let state = self
+                .config
+                .extension_states
+                .get(&entry.manifest.id)
+                .copied()
+                .unwrap_or_default();
+            (&entry.manifest, state)
+        })
+    }
+
+    pub fn search_sources(&self) -> Vec<SearchSource> {
+        let mut sources = Vec::new();
+        for (manifest, state) in self.extensions() {
+            if !state.enabled || !state.selected {
+                continue;
+            }
+            let Some(entry) = self.entries.get(&manifest.id) else {
+                continue;
+            };
+            let mut settings = manifest.settings.clone();
+            if let Some(overrides) = self.config.extensions.get(&manifest.id) {
+                settings.extend(overrides.clone());
+            }
+            for (id, provider) in entry.registry.searches() {
+                let capabilities = provider.capabilities();
+                if capabilities.supports && !capabilities.aggregate {
+                    sources.push(SearchSource {
+                        id: format!("{}/{}", manifest.id, id),
+                        provider: provider.clone(),
+                        context: ExtensionContext {
+                            settings: settings.clone(),
+                            data_dir: self.paths.data.join(&manifest.id),
+                            cache_dir: self.paths.cache.join(&manifest.id),
+                        },
+                    });
+                }
+            }
+        }
+        sources
+    }
+
+    pub async fn search(&self, query: &str, year: Option<u16>) -> SearchResponse {
+        search::search(
+            self.search_sources(),
+            query,
+            year,
+            self.config.search_limit,
+            Duration::from_secs(15),
+        )
+        .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::{SearchCapabilities, SearchProvider, SearchResult, YearMode};
+    use async_trait::async_trait;
+    use std::sync::Arc;
+
+    struct Fixture {
+        manifest: ExtensionManifest,
+    }
+
+    struct Provider;
+
+    impl Extension for Fixture {
+        fn manifest(&self) -> &ExtensionManifest {
+            &self.manifest
+        }
+
+        fn register(&self, registry: &mut Registry) -> ExtResult<()> {
+            registry.register_search("fixture", Arc::new(Provider))
+        }
+    }
+
+    #[async_trait]
+    impl SearchProvider for Provider {
+        fn capabilities(&self) -> SearchCapabilities {
+            SearchCapabilities {
+                supports: true,
+                year_mode: YearMode::None,
+                aggregate: false,
+            }
+        }
+
+        async fn search(
+            &self,
+            _: &ExtensionContext,
+            query: &str,
+            _: Option<u16>,
+        ) -> ExtResult<Vec<SearchResult>> {
+            Ok(vec![SearchResult {
+                title: query.into(),
+                url: "https://example.invalid/item".into(),
+                source: "fixture".into(),
+                referer: None,
+                year: None,
+                kind: None,
+                score: 1.0,
+            }])
+        }
+    }
+
+    #[tokio::test]
+    async fn registered_extension_participates_when_selected()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let fixture = Fixture {
+            manifest: ExtensionManifest {
+                id: "fixture".into(),
+                name: "Fixture".into(),
+                version: semver::Version::parse("1.0.0")?,
+                api: semver::VersionReq::parse("^1.0")?,
+                description: "Test fixture".into(),
+                settings: Default::default(),
+            },
+        };
+        let mut runtime = Runtime::new(
+            Config::default(),
+            AppPaths {
+                data: Default::default(),
+                cache: Default::default(),
+                downloads: Default::default(),
+            },
+        );
+        runtime.register(&fixture)?;
+        assert!(runtime.register(&fixture).is_err());
+        assert_eq!(runtime.search("Example", None).await.results.len(), 1);
+        runtime.config.extension_states.insert(
+            "fixture".into(),
+            ExtensionState {
+                enabled: true,
+                selected: false,
+            },
+        );
+        assert!(runtime.search("Example", None).await.results.is_empty());
+        Ok(())
+    }
+}

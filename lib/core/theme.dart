@@ -27,9 +27,17 @@ class StreamColors {
   List<int> get _values => _fills[accent] ?? _fills['brand']!;
   Color get fill => Color(_values[dark ? 0 : 1]);
   Color get ink => Color(_values[dark ? 0 : 2]);
-  Color get onFill => ['sky', 'violet', 'pink', 'red'].contains(accent)
-      ? const Color(0xffffffff)
-      : const Color(0xff0c0e12);
+  Color get onFill {
+    const light = Color(0xffffffff);
+    const darkText = Color(0xff0c0e12);
+    double contrast(Color text) {
+      final a = text.computeLuminance();
+      final b = fill.computeLuminance();
+      return a > b ? (a + 0.05) / (b + 0.05) : (b + 0.05) / (a + 0.05);
+    }
+
+    return contrast(light) >= contrast(darkText) ? light : darkText;
+  }
 
   ThemeData get theme => ThemeData(
     brightness: dark ? Brightness.dark : Brightness.light,

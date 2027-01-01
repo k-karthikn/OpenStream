@@ -34,6 +34,7 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
   int _searchGeneration = 0;
   final _filterController = TextEditingController();
   String? _managed;
+  bool _changingExtension = false;
   final _query = TextEditingController();
   final _navigator = GlobalKey<NavigatorState>();
   final _downloads = ValueNotifier<List<api.DownloadDto>>([]);
@@ -323,6 +324,8 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
     bool enabled,
     bool selected,
   ) async {
+    if (_changingExtension) return;
+    setState(() => _changingExtension = true);
     try {
       await widget.repository.setExtension(
         extension,
@@ -331,7 +334,14 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
       );
       await _load();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      final context = _navigator.currentContext;
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update extension: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _changingExtension = false);
     }
   }
 
@@ -605,7 +615,6 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
                     itemBuilder: (context, index) {
                       final item = _extensions[index];
                       return ListTile(
-                        selected: _managed == item.id,
                         leading: CircleAvatar(
                           child: Text(
                             item.name.isEmpty
@@ -615,25 +624,36 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
                         ),
                         title: Text(item.name),
                         subtitle: Text(
-                          '${item.version} · ${item.enabled ? 'Built-in' : 'Disabled'}',
+                          '${item.version} · ${!item.enabled
+                              ? 'Disabled'
+                              : item.selected
+                              ? 'Selected for search'
+                              : 'Not selected'}',
                         ),
-                        trailing: Icon(
-                          item.selected
-                              ? Icons.check_circle
-                              : Icons.circle_outlined,
+                        trailing: IconButton(
+                          tooltip: 'Manage ${item.name}',
+                          onPressed: _changingExtension
+                              ? null
+                              : () => setState(() => _managed = item.id),
+                          icon: const Icon(Icons.more_vert),
                         ),
-                        onTap: () {
-                          if (_managed != null) {
-                            setState(
-                              () => _managed = _managed == item.id
-                                  ? null
-                                  : item.id,
-                            );
-                          } else if (item.enabled) {
-                            _changeExtension(item, true, !item.selected);
-                          }
-                        },
-                        onLongPress: () => setState(() => _managed = item.id),
+                        selected: _managed == item.id || item.selected,
+                        onTap: _changingExtension
+                            ? null
+                            : () {
+                                if (_managed != null) {
+                                  setState(
+                                    () => _managed = _managed == item.id
+                                        ? null
+                                        : item.id,
+                                  );
+                                } else if (item.enabled) {
+                                  _changeExtension(item, true, !item.selected);
+                                }
+                              },
+                        onLongPress: _changingExtension
+                            ? null
+                            : () => setState(() => _managed = item.id),
                       );
                     },
                   ),
@@ -646,10 +666,16 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
                   children: [
                     Expanded(
                       child: TextButton(
-                        onPressed: () {
-                          _changeExtension(item, !item.enabled, !item.enabled);
-                          setState(() => _managed = null);
-                        },
+                        onPressed: _changingExtension
+                            ? null
+                            : () {
+                                _changeExtension(
+                                  item,
+                                  !item.enabled,
+                                  !item.enabled,
+                                );
+                                setState(() => _managed = null);
+                              },
                         child: Text(item.enabled ? 'Disable' : 'Enable'),
                       ),
                     ),

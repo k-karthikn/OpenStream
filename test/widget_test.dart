@@ -85,6 +85,32 @@ class EmptyRepository extends FakeRepository {
   Future<List<api.ExtensionDto>> extensions() async => [];
 }
 
+class ManagedRepository extends FakeRepository {
+  bool enabled = true;
+  bool selected = true;
+
+  @override
+  Future<List<api.ExtensionDto>> extensions() async => [
+    api.ExtensionDto(
+      id: 'fixture',
+      name: 'Fixture',
+      version: '1.0.0',
+      enabled: enabled,
+      selected: selected,
+    ),
+  ];
+
+  @override
+  Future<void> setExtension(
+    api.ExtensionDto extension, {
+    required bool enabled,
+    required bool selected,
+  }) async {
+    this.enabled = enabled;
+    this.selected = selected;
+  }
+}
+
 class UpdateRepository extends FakeRepository {
   @override
   Future<api.AppUpdateDto?> checkAppUpdate() async => const api.AppUpdateDto(
@@ -133,6 +159,30 @@ class ChoiceRepository extends FakeRepository {
 }
 
 void main() {
+  testWidgets('extensions can be deselected, disabled and enabled', (
+    tester,
+  ) async {
+    final repository = ManagedRepository();
+    await tester.pumpWidget(OpenStreamApp(repository: repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fixture'));
+    await tester.pumpAndSettle();
+    expect(repository.selected, isFalse);
+    expect(find.text('1.0.0 · Not selected'), findsOneWidget);
+    await tester.tap(find.byTooltip('Manage Fixture'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Disable'));
+    await tester.pumpAndSettle();
+    expect(repository.enabled, isFalse);
+    expect(find.text('1.0.0 · Disabled'), findsOneWidget);
+    await tester.tap(find.byTooltip('Manage Fixture'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enable'));
+    await tester.pumpAndSettle();
+    expect(repository.enabled, isTrue);
+    expect(repository.selected, isTrue);
+  });
+
   testWidgets('app update asks for confirmation', (tester) async {
     await tester.pumpWidget(OpenStreamApp(repository: UpdateRepository()));
     await tester.pumpAndSettle();

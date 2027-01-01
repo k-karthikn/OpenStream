@@ -18,6 +18,12 @@ Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
 - Keep useful engineering rules from the old repos: small modular files, source-neutral core,
   offline tests, docs/tests updated with behavior, commit immediately after each coherent
   change, no rewriting published tags, boundary verification.
+- Behavior-parity units (smart matching/ranking and other pure helpers ported from Python) are
+  verified with `rust-anything` (record original behavior → replay against Rust → diff → gate).
+  Its skill is vendored in `.agents/skills/rust-anything/` and its MCP server is wired in
+  `opencode.json`; the CLI is installed locally with `cargo install rust-anything`. It is not a
+  whole-app scaffolder here: the Flutter UI, external-player handoff, and compiled extension
+  architecture are new code.
 
 ## 2. Component mapping
 
@@ -61,8 +67,8 @@ Deliverables:
 - `openstream-api`: types, manifest, extension trait, registry, context helpers, errors,
   API version; typed flow/choice outcome design.
 - `openstream-core`: config + paths, HTTP client + scraper/crawl helpers, cache, matching
-  (port + golden vectors), search fan-out/merge/coverage, download manager core, handoff
-  decisions, logging.
+  (port + `rust-anything` record/diff/gate parity cases), search fan-out/merge/coverage,
+  download manager core, handoff decisions, logging.
 - Test fixture extension (source-neutral) + offline tests for search, resolve, cache,
   matching parity, downloads (mock transport), config.
 - Boundary verification script and first GitHub Actions (fmt, clippy, test, doc).

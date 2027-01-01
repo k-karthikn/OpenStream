@@ -61,6 +61,13 @@ committed and update these rules as the layout lands.
   transient 429/5xx, conservative crawl concurrency.
 - Tests stay offline: inject/mock HTTP and fixtures; never contact live sites in default tests.
 - Do not add speculative abstractions or compatibility shims for Python internals.
+- **Python → Rust parity units** (smart matching/ranking and any pure helpers ported from the
+  old CLI) use the `rust-anything` workflow and MCP server (`opencode.json`): record the
+  original's behavior on fixtures/cases, replay the same inputs against Rust, diff, and pass
+  `gate` before calling the unit done. The CLI is a local prerequisite
+  (`cargo install rust-anything`); the skill is vendored in `.agents/skills/rust-anything/`.
+  OpenStream's Flutter UI and external-player handoff are new behavior, not a line-by-line
+  port — do not force them through `rust-anything whole-app`.
 
 ### Flutter / bridge
 

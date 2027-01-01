@@ -6,11 +6,17 @@ Nothing here is installed globally.
 
 OpenCode discovers `.agents/skills/` automatically. The repository's `opencode.json` also lists
 `.agents/skills` explicitly so these copies take precedence over same-named global skills
-(especially the Rust, Flutter/Dart, design, and workflow skills).
+(especially the Rust, Flutter/Dart, design, and workflow skills). It also wires the
+`rust-anything mcp` MCP server (requires the `rust-anything` CLI installed locally).
 
 ## Groups
 
-- **Rust:** `rust-skills`, `rust-best-practices`, `rust-review`, `rust-port`
+- **Rust:** `rust-skills`, `rust-best-practices`, `rust-review`, `rust-port`, `rust-anything`
+
+`rust-anything` is the parity-check harness for Python → Rust ports: record the original's
+behavior, replay inputs against Rust, diff, and gate. Use it for behavior-parity units (matching,
+parsing, extension logic) rather than treating it as a whole-app scaffolder — OpenStream's Flutter
+UI and external-player handoff are new code, not a line-by-line port.
 - **Flutter / Dart:** all official `flutter-*` and `dart-*` skills
 - **Product UI:** `interface-design`, `ui-ux-pro-max`, `frontend-design`
 - **Delivery workflow:** `systematic-debugging`, `test-driven-development`, `code-review`,

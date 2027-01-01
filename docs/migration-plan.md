@@ -44,6 +44,9 @@ Phase 1 progress
   integration remain pending.
 - [x] Desktop release bundles can be archived for Linux and Windows in CI.
   Native installers and signing remain pending.
+- [x] Search uses a responsive floating overlay with clear, cancel and keyboard
+  submission. The idle hint opens search, active downloads have a shortcut, and
+  search failures offer retry and source summaries.
 - [ ] RE-1: strict recipe manifest validator and limit constants (manifest size cap,
   schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
 - [ ] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist

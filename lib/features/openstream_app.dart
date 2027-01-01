@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
 import '../data/openstream_repository.dart';
 import '../src/rust/api.dart' as api;
+import 'curly_arrow.dart';
 import 'result_filters.dart';
 
 class OpenStreamApp extends StatefulWidget {
@@ -264,6 +266,10 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
       return;
     }
     _navigator.currentState!.pop();
+    await _runSearch(query);
+  }
+
+  Future<void> _runSearch(String query) async {
     final generation = ++_searchGeneration;
     setState(() {
       _loading = true;
@@ -295,26 +301,89 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
 
   void _openSearch() {
     _query.text = _submittedQuery;
-    showDialog<void>(
+    final context = _navigator.currentContext!;
+    final reduceEffects =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.highContrastOf(context);
+    showGeneralDialog<void>(
       context: _navigator.currentContext!,
-      builder: (context) => AlertDialog(
-        title: const Text('Search OpenStream'),
-        content: TextField(
-          controller: _query,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Enter a title',
-            prefixIcon: Icon(Icons.search),
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black54,
+      transitionDuration: reduceEffects
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      pageBuilder: (context, _, _) => SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Material(
+                elevation: 8,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Search OpenStream',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _query,
+                        autofocus: true,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: 'Enter a title',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _query,
+                            builder: (context, value, _) => value.text.isEmpty
+                                ? const SizedBox.shrink()
+                                : IconButton(
+                                    tooltip: 'Clear search',
+                                    onPressed: _query.clear,
+                                    icon: const Icon(Icons.clear),
+                                  ),
+                          ),
+                        ),
+                        onSubmitted: (_) => _search(),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Cancel'),
+                          ),
+                          FilledButton(
+                            onPressed: _search,
+                            child: const Text('Search'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          onSubmitted: (_) => _search(),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(onPressed: _search, child: const Text('Search')),
-        ],
+      ),
+      transitionBuilder: (context, animation, _, child) => FadeTransition(
+        opacity: animation,
+        child: reduceEffects
+            ? child
+            : BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: child,
+              ),
       ),
     );
   }
@@ -714,7 +783,23 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
         if (_loading)
           const Center(child: CircularProgressIndicator())
         else if (_error != null)
-          Center(child: Text(_error!))
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_error!, textAlign: TextAlign.center),
+                  TextButton(
+                    onPressed: () => _submittedQuery.isEmpty
+                        ? _load()
+                        : _runSearch(_submittedQuery),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          )
         else if (_results == null)
           Center(
             child: Column(
@@ -722,18 +807,17 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
               children: [
                 Icon(Icons.travel_explore, size: 56, color: colors.ink),
                 const SizedBox(height: 16),
-                Text(
-                  'Tap here to search',
-                  style: Theme.of(context).textTheme.titleLarge,
+                TextButton(
+                  onPressed: _openSearch,
+                  child: Text(
+                    'Tap here to search',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Discover media across your extensions',
                   style: Theme.of(context).textTheme.bodySmall,
-                ),
-                TextButton(
-                  onPressed: _openSearch,
-                  child: const Text('Start a search'),
                 ),
               ],
             ),
@@ -864,7 +948,12 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
                           padding: const EdgeInsets.only(top: 8),
                           child: Row(
                             children: [
-                              Text('${items.length} results'),
+                              Flexible(
+                                child: Text(
+                                  _coverageSummary(items.length),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                               if (_results!.coverage.isNotEmpty)
                                 TextButton(
                                   onPressed: _coverageDialog,
@@ -918,6 +1007,34 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
           ),
         Positioned(
           right: 20,
+          bottom: 88,
+          child: ValueListenableBuilder<List<api.DownloadDto>>(
+            valueListenable: _downloads,
+            builder: (context, downloads, _) {
+              final active = downloads
+                  .where((item) => item.state == 'downloading')
+                  .length;
+              if (active == 0) return const SizedBox.shrink();
+              return Material(
+                elevation: 3,
+                borderRadius: BorderRadius.circular(24),
+                child: TextButton.icon(
+                  onPressed: _downloadsSheet,
+                  icon: const Icon(Icons.downloading),
+                  label: Text('$active downloading'),
+                ),
+              );
+            },
+          ),
+        ),
+        if (!_loading && _error == null && _results == null)
+          Positioned(
+            right: 55,
+            bottom: 78,
+            child: CurlyArrow(color: colors.ink),
+          ),
+        Positioned(
+          right: 20,
           bottom: 20,
           child: FloatingActionButton(
             onPressed: _openSearch,
@@ -927,6 +1044,19 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
         ),
       ],
     );
+  }
+
+  String _coverageSummary(int count) {
+    final coverage = _results?.coverage ?? [];
+    final timedOut = coverage.where((item) => item.status == 'timeout').length;
+    final failed = coverage.where((item) => item.status == 'error').length;
+    return [
+      '$count results',
+      if (timedOut > 0)
+        '$timedOut ${timedOut == 1 ? 'source' : 'sources'} timed out',
+      if (failed > 0) '$failed ${failed == 1 ? 'source' : 'sources'} failed',
+      if (_results?.truncated ?? false) 'Results limited',
+    ].join(' · ');
   }
 
   @override

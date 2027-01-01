@@ -22,7 +22,7 @@ void main() {
       } else {
         expect(find.text('Extensions'), findsOneWidget);
       }
-      await tester.tap(find.text('Start a search'));
+      await tester.tap(find.text('Tap here to search'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText), 'Example');
       await tester.tap(find.text('Search').last);

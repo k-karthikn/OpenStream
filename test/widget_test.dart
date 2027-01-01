@@ -159,6 +159,25 @@ class ChoiceRepository extends FakeRepository {
 }
 
 void main() {
+  testWidgets('search overlay clears input and closes on cancel', (
+    tester,
+  ) async {
+    await tester.pumpWidget(OpenStreamApp(repository: FakeRepository()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tap here to search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Example');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Clear search'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Search OpenStream'), findsNothing);
+    await tester.tap(find.text('Tap here to search'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditableText), findsOneWidget);
+  });
   testWidgets('extensions can be deselected, disabled and enabled', (
     tester,
   ) async {
@@ -197,7 +216,7 @@ void main() {
   testWidgets('search requires a selected extension', (tester) async {
     await tester.pumpWidget(OpenStreamApp(repository: EmptyRepository()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start a search'));
+    await tester.tap(find.text('Tap here to search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'Example');
     await tester.tap(find.text('Search').last);
@@ -210,7 +229,7 @@ void main() {
     await tester.pumpWidget(OpenStreamApp(repository: FakeRepository()));
     await tester.pumpAndSettle();
     expect(find.text('Tap here to search'), findsOneWidget);
-    await tester.tap(find.text('Start a search'));
+    await tester.tap(find.text('Tap here to search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'Example');
     await tester.tap(find.text('Search').last);
@@ -248,7 +267,7 @@ void main() {
   testWidgets('resolve choices continue to external handoff', (tester) async {
     await tester.pumpWidget(OpenStreamApp(repository: ChoiceRepository()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start a search'));
+    await tester.tap(find.text('Tap here to search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'Example');
     await tester.tap(find.text('Search').last);
@@ -265,7 +284,7 @@ void main() {
     final repository = ChoiceRepository();
     await tester.pumpWidget(OpenStreamApp(repository: repository));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start a search'));
+    await tester.tap(find.text('Tap here to search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'Example');
     await tester.tap(find.text('Search').last);

@@ -47,3 +47,47 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Build the native bridge for the Android ABIs bundled with the app.
+val rustWorkspace = rootProject.projectDir.parentFile.resolve("rust")
+val rustJni = layout.buildDirectory.dir("generated/openstreamJni")
+val ndkDirectory = androidComponents.sdkComponents.ndkDirectory
+val buildOpenStreamRust by tasks.registering {
+    inputs.dir(rustWorkspace.resolve("crates"))
+    inputs.file(rustWorkspace.resolve("Cargo.toml"))
+    inputs.file(rustWorkspace.resolve("Cargo.lock"))
+    outputs.dir(rustJni)
+    doLast {
+        val host = when {
+            System.getProperty("os.name").startsWith("Mac") -> "darwin-x86_64"
+            System.getProperty("os.name").startsWith("Windows") -> "windows-x86_64"
+            else -> "linux-x86_64"
+        }
+        val bin = ndkDirectory.get().asFile.resolve("toolchains/llvm/prebuilt/$host/bin")
+        val targets = listOf(
+            Triple("aarch64-linux-android", "aarch64-linux-android", "arm64-v8a"),
+            Triple("armv7-linux-androideabi", "armv7a-linux-androideabi", "armeabi-v7a"),
+            Triple("x86_64-linux-android", "x86_64-linux-android", "x86_64"),
+        )
+        for ((target, clangTarget, abi) in targets) {
+            val suffix = if (host.startsWith("windows")) ".cmd" else ""
+            val linker = bin.resolve("${clangTarget}24-clang$suffix")
+            val process = ProcessBuilder(
+                "cargo", "build", "--locked", "--release", "-p", "openstream-bridge",
+                "--target", target, "--manifest-path", rustWorkspace.resolve("Cargo.toml").absolutePath,
+            ).inheritIO()
+            process.environment()["CARGO_TARGET_${target.uppercase().replace('-', '_')}_LINKER"] = linker.absolutePath
+            process.environment()["CC_${target.replace('-', '_')}"] = linker.absolutePath
+            process.environment()["AR_${target.replace('-', '_')}"] = bin.resolve(if (host.startsWith("windows")) "llvm-ar.exe" else "llvm-ar").absolutePath
+            process.environment()["CARGO_TARGET_DIR"] = rustWorkspace.resolve("target/android").absolutePath
+            check(process.start().waitFor() == 0) { "Rust build failed for $target" }
+            val library = rustWorkspace.resolve("target/android/$target/release/libopenstream_bridge.so")
+            val output = rustJni.get().asFile.resolve("$abi/libopenstream_bridge.so")
+            output.parentFile.mkdirs()
+            library.copyTo(output, overwrite = true)
+        }
+    }
+}
+
+android.sourceSets.getByName("main").jniLibs.srcDir(rustJni.get().asFile)
+tasks.named("preBuild").configure { dependsOn(buildOpenStreamRust) }

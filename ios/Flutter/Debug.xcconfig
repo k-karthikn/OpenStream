@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+OTHER_LDFLAGS = $(inherited) -force_load "$(BUILT_PRODUCTS_DIR)/libopenstream_bridge.a" -Wl,-export_dynamic

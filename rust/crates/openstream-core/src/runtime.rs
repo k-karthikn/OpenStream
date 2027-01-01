@@ -3,13 +3,17 @@
 use crate::{
     api::{ExtError, ExtResult, Extension, ExtensionContext, ExtensionManifest, Registry},
     config::{AppPaths, Config, ExtensionState},
-    search::{self, SearchResponse, SearchSource},
+    search::{self, Coverage, CoverageStatus, SearchResponse, SearchSource},
 };
-use std::{collections::BTreeMap, time::Duration};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    time::Duration,
+};
 
 struct Entry {
     manifest: ExtensionManifest,
     registry: Registry,
+    dependencies: Vec<String>,
 }
 
 pub struct Runtime {
@@ -37,8 +41,14 @@ impl Runtime {
         }
         let mut registry = Registry::default();
         extension.register(&mut registry)?;
-        self.entries
-            .insert(manifest.id.clone(), Entry { manifest, registry });
+        self.entries.insert(
+            manifest.id.clone(),
+            Entry {
+                manifest,
+                registry,
+                dependencies: extension.dependencies().to_vec(),
+            },
+        );
         Ok(())
     }
 
@@ -92,29 +102,110 @@ impl Runtime {
             if !state.enabled || !state.selected {
                 continue;
             }
-            let Some(entry) = self.entries.get(&manifest.id) else {
-                continue;
-            };
-            let mut settings = manifest.settings.clone();
-            if let Some(overrides) = self.config.extensions.get(&manifest.id) {
-                settings.extend(overrides.clone());
-            }
-            for (id, provider) in entry.registry.searches() {
-                let capabilities = provider.capabilities();
-                if capabilities.supports && !capabilities.aggregate {
-                    sources.push(SearchSource {
-                        id: format!("{}/{}", manifest.id, id),
-                        provider: provider.clone(),
-                        context: ExtensionContext {
-                            settings: settings.clone(),
-                            data_dir: self.paths.data.join(&manifest.id),
-                            cache_dir: self.paths.cache.join(&manifest.id),
-                        },
-                    });
-                }
+            if let Some(entry) = self.entries.get(&manifest.id) {
+                self.append_sources(entry, &mut sources);
             }
         }
         sources
+    }
+
+    fn append_sources(&self, entry: &Entry, sources: &mut Vec<SearchSource>) {
+        let manifest = &entry.manifest;
+        let mut settings = manifest.settings.clone();
+        if let Some(overrides) = self.config.extensions.get(&manifest.id) {
+            settings.extend(overrides.clone());
+        }
+        for (id, provider) in entry.registry.searches() {
+            let capabilities = provider.capabilities();
+            if capabilities.supports && !capabilities.aggregate {
+                sources.push(SearchSource {
+                    id: format!("{}/{}", manifest.id, id),
+                    provider: provider.clone(),
+                    context: ExtensionContext {
+                        settings: settings.clone(),
+                        data_dir: self.paths.data.join(&manifest.id),
+                        cache_dir: self.paths.cache.join(&manifest.id),
+                    },
+                });
+            }
+        }
+    }
+
+    /// Search an extension and its dependencies. Dependencies need to be enabled,
+    /// but need not be selected separately for global search.
+    pub async fn search_extension(
+        &self,
+        id: &str,
+        query: &str,
+        year: Option<u16>,
+    ) -> SearchResponse {
+        let mut sources = Vec::new();
+        let mut errors = Vec::new();
+        self.collect_dependencies(
+            id,
+            &mut BTreeSet::new(),
+            &mut BTreeSet::new(),
+            &mut sources,
+            &mut errors,
+        );
+        let mut response = search::search(
+            sources,
+            query,
+            year,
+            self.config.search_limit,
+            Duration::from_secs(15),
+        )
+        .await;
+        response.coverage.extend(errors);
+        response.coverage.sort_by(|a, b| a.source.cmp(&b.source));
+        response
+    }
+
+    fn collect_dependencies(
+        &self,
+        id: &str,
+        visiting: &mut BTreeSet<String>,
+        visited: &mut BTreeSet<String>,
+        sources: &mut Vec<SearchSource>,
+        errors: &mut Vec<Coverage>,
+    ) {
+        if visiting.contains(id) {
+            errors.push(Coverage {
+                source: id.into(),
+                status: CoverageStatus::Error("Circular dependency".into()),
+            });
+            return;
+        }
+        if !visited.insert(id.into()) {
+            return;
+        }
+        let Some(entry) = self.entries.get(id) else {
+            errors.push(Coverage {
+                source: id.into(),
+                status: CoverageStatus::Error("Missing extension".into()),
+            });
+            return;
+        };
+        if !self
+            .config
+            .extension_states
+            .get(id)
+            .copied()
+            .unwrap_or_default()
+            .enabled
+        {
+            errors.push(Coverage {
+                source: id.into(),
+                status: CoverageStatus::Error("Extension disabled".into()),
+            });
+            return;
+        }
+        visiting.insert(id.into());
+        self.append_sources(entry, sources);
+        for dependency in &entry.dependencies {
+            self.collect_dependencies(dependency, visiting, visited, sources, errors);
+        }
+        visiting.remove(id);
     }
 
     pub async fn search(&self, query: &str, year: Option<u16>) -> SearchResponse {

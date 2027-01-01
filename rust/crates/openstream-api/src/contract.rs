@@ -120,6 +120,10 @@ pub trait CommandHandler: Send + Sync {
 pub trait Extension: Send + Sync {
     fn manifest(&self) -> &ExtensionManifest;
     fn register(&self, registry: &mut Registry) -> ExtResult<()>;
+    /// Extensions whose search results are combined by this extension.
+    fn dependencies(&self) -> &[String] {
+        &[]
+    }
 }
 
 /// Search and command identifiers occupy separate namespaces.

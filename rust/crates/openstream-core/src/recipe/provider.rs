@@ -47,6 +47,10 @@ impl RecipeExtension {
 }
 
 impl Extension for RecipeExtension {
+    fn dependencies(&self) -> &[String] {
+        &self.recipe.requires
+    }
+
     fn manifest(&self) -> &ExtensionManifest {
         &self.manifest
     }

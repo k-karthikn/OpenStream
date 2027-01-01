@@ -27,6 +27,9 @@ Phase 1 progress
   requires macOS verification.
 - [x] Recipe JSON schema decoding and schema/API/app version compatibility checks,
   with offline tests. The remaining RE-1 checks are still pending.
+- [x] Initial aggregate search runtime resolves recipe dependencies, merges results
+  and reports missing, disabled or failing dependencies. Offline tests cover nested
+  aggregates and cycles. UI/bridge integration remains pending.
 - [ ] RE-1: strict recipe manifest validator and limit constants (manifest size cap,
   schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
 - [ ] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist

@@ -13,9 +13,18 @@ engine, extension manager/store, core runtime, bridge, and Flutter UI.
 
 ## Status
 
-Scaffold + architecture review. Implementation starts after `docs/architecture.md` and
-`docs/migration-plan.md` are approved. There is no build yet; keep docs/config changes
-committed and update these rules as the layout lands.
+Docs approved, implementation active. Phase 0 (scaffold + plans) is done; the plan is
+`docs/migration-plan.md` and the progress checklist at its top says what is next. There is no
+build yet; keep docs/config changes committed and update these rules as the layout lands.
+
+## Starting work
+
+- When the user says to start, continue, or follow the migration plan, don't ask which task
+  to do. Read `docs/migration-plan.md`, take the first unchecked progress item (or its
+  "Next task" line), and implement it.
+- For non-blocking open questions, pick the proposed/default option, record the decision in
+  the plan, and keep going. Stop only for a genuinely blocking choice (missing credentials,
+  destructive action, or conflicting user instructions).
 
 ## Planned layout
 

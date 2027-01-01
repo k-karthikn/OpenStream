@@ -18,7 +18,8 @@ repository (or in a recipe URL the user adds).
 
 ## Status
 
-Scaffold + architecture review. Implementation starts after the plan is approved.
+Docs approved; implementation active. Phase 1 (Rust core foundation) is next — see the
+progress checklist in [docs/migration-plan.md](docs/migration-plan.md).
 
 ## Docs
 

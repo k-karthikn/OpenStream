@@ -1,5 +1,21 @@
 # Migration plan: eiga-cli → OpenStream
 
+## 0. Progress
+
+Update this checklist after each coherent commit.
+
+- [x] Phase 0 — repo scaffold and plan
+- [ ] Phase 1 — Rust core foundation
+- [ ] Phase 2 — Extensions workspace and port
+- [ ] Phase 3 — FRB bridge + Flutter app shell
+- [ ] Phase 4 — Platform hardening and packaging
+- [ ] Phase 5 — Release polish
+
+**Next task:** Phase 1 — create the Cargo workspace (`openstream-api`, `openstream-core`,
+`openstream-bridge`, optional `openstream-dev-cli`, edition 2024, fmt/clippy config) and begin
+`openstream-api` (types, manifest, extension trait, recipe schema v1). Do not wait for
+confirmation; implement, test, commit, then tick off completed items.
+
 Status: **proposal for review**. Date: 2027-01-01. Companion extension plan:
 [`openstream-extensions/docs/migration-plan.md`](https://github.com/HaimiyaKurotsuki/openstream-extensions/blob/main/docs/migration-plan.md).
 
@@ -61,7 +77,8 @@ Deliverables:
 - GitHub remotes created under `k-karthikn/OpenStream` and
   `HaimiyaKurotsuki/openstream-extensions`; initial scaffold pushed.
 
-Acceptance: docs reviewed and open questions below resolved/acknowledged before Phase 1.
+Acceptance: docs reviewed. Non-blocking open questions use the proposed/default option and are
+recorded as decisions while implementing.
 
 ### Phase 1 — Rust core foundation
 

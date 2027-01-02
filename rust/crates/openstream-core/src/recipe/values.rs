@@ -133,3 +133,11 @@ pub(super) fn exact_placeholder(template: &str) -> Option<&str> {
         Some(inner)
     }
 }
+
+pub(super) fn get_path<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
+    let mut current = value;
+    for segment in path.split('.') {
+        current = current.get(segment)?;
+    }
+    Some(current)
+}

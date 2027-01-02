@@ -90,6 +90,9 @@ pub enum Setting {
         default: String,
         options: Vec<String>,
     },
+    Object {
+        default: BTreeMap<String, Value>,
+    },
 }
 
 /// Steps refer to named values produced by earlier steps.
@@ -284,6 +287,17 @@ pub enum RecipeStep {
         then_steps: Vec<RecipeStep>,
         #[serde(default)]
         else_steps: Vec<RecipeStep>,
+    },
+    Get {
+        input: String,
+        path: String,
+        #[serde(default)]
+        default: Option<Box<Value>>,
+        output: String,
+    },
+    Render {
+        input: String,
+        output: String,
     },
     SelectRecords {
         input: String,

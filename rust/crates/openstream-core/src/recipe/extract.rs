@@ -178,6 +178,10 @@ pub(super) fn predicate_holds(
             let regex = Regex::new(&pattern).map_err(invalid)?;
             regex.is_match(&string(&target)?)
         }
+        "path_equals" => match Url::parse(&string(&target)?) {
+            Ok(url) => url.path() == string(expected)?,
+            Err(_) => false,
+        },
         "truthy" => super::values::truthy(&target),
         "empty" => !super::values::truthy(&target),
         other => return Err(invalid(format!("Unknown predicate: {other}"))),

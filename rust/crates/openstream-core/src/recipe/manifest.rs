@@ -106,6 +106,43 @@ pub fn validate_manifest(manifest: &RecipeManifest) -> Result<(), ManifestCompat
     Ok(())
 }
 
+fn validate_setting_value(value: &serde_json::Value, depth: usize) -> Result<(), String> {
+    if depth > 4 {
+        return Err("setting value is nested too deeply".into());
+    }
+    match value {
+        serde_json::Value::String(text) => {
+            if text.len() > 1024 {
+                return Err("setting string is too long".into());
+            }
+        }
+        serde_json::Value::Array(items) => {
+            if items.len() > 100 {
+                return Err("setting list is too long".into());
+            }
+            for item in items {
+                validate_setting_value(item, depth + 1)?;
+            }
+        }
+        serde_json::Value::Object(map) => {
+            if map.len() > 64 {
+                return Err("setting object has too many entries".into());
+            }
+            for (key, item) in map {
+                if key.is_empty() || key.len() > 64 || key.chars().any(char::is_control) {
+                    return Err("invalid setting object key".into());
+                }
+                validate_setting_value(item, depth + 1)?;
+            }
+        }
+        serde_json::Value::Number(number) if !number.as_f64().is_some_and(f64::is_finite) => {
+            return Err("numbers must be finite".into());
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 fn validate_header(manifest: &RecipeManifest) -> Result<(), ManifestCompatibilityError> {
     if manifest.id.len() > 64 || !valid_id(&manifest.id) {
         return Err(ManifestCompatibilityError::InvalidId(manifest.id.clone()));
@@ -257,6 +294,16 @@ fn validate_settings(manifest: &RecipeManifest) -> Result<(), ManifestCompatibil
                 if !options.contains(default) {
                     return Err(invalid_setting(key, "default is not an option"));
                 }
+            }
+            Setting::Object { default } => {
+                if default.len() > 64 {
+                    return Err(invalid_setting(key, "object has too many entries"));
+                }
+                validate_setting_value(
+                    &serde_json::Value::Object(default.clone().into_iter().collect()),
+                    0,
+                )
+                .map_err(|reason| invalid_setting(key, &reason))?;
             }
         }
     }
@@ -496,6 +543,7 @@ fn validate_step(
                     | "matches"
                     | "matches_strict"
                     | "regex"
+                    | "path_equals"
                     | "truthy"
                     | "empty"
             ) {
@@ -649,6 +697,27 @@ fn validate_step(
                     limit: 25,
                 });
             }
+        }
+        RecipeStep::Get {
+            input,
+            path,
+            output,
+            ..
+        } => {
+            validate_value_name(input)?;
+            validate_value_name(output)?;
+            if path.is_empty()
+                || path.len() > MAX_SELECTOR_LENGTH
+                || path.chars().any(char::is_control)
+            {
+                return Err(ManifestCompatibilityError::InvalidField(
+                    "get path must be 1 to 512 printable bytes".into(),
+                ));
+            }
+        }
+        RecipeStep::Render { input, output } => {
+            validate_value_name(input)?;
+            validate_value_name(output)?;
         }
         RecipeStep::If {
             condition,

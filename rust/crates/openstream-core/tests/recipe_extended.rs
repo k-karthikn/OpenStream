@@ -190,3 +190,57 @@ fn extended_manifest_validates() -> Result<(), Box<dyn std::error::Error>> {
     openstream_core::recipe::validate_manifest(&manifest)?;
     Ok(())
 }
+
+#[tokio::test]
+async fn nested_settings_paths_and_dynamic_templates() -> Result<(), Box<dyn std::error::Error>> {
+    let steps = steps(json!([
+        {"op":"get", "input":"domains", "path":"site", "output":"site"},
+        {"op":"get", "input":"endpoints", "path":"by_year", "output":"by_year"},
+        {"op":"set", "value":2023, "output":"year"},
+        {"op":"render", "input":"by_year", "output":"path"},
+        {"op":"format", "template":"{site}{path}", "output":"url"},
+        {"op":"set", "value":["/a", "/other/"], "output":"raw_links"},
+        {"op":"set", "value":"https://example.invalid/base/", "output":"base"},
+        {"op":"join_url", "base":"base", "input":"raw_links", "output":"links"},
+        {"op":"filter", "input":"links", "predicate":"path_equals", "value":"/a", "output":"matched"}
+    ]))?;
+    let values = BTreeMap::from([
+        ("domains".into(), json!({"site":"https://example.invalid"})),
+        ("endpoints".into(), json!({"by_year":"/year/{year}/"})),
+    ]);
+    let mut all = steps.clone();
+    all.push(serde_json::from_value(
+        json!({"op":"choices","input":"matched","label":"value"}),
+    )?);
+    let output = execute(&all, values, &Fixture).await?;
+    let Some(FlowOutcome::Choice { continuation, .. }) = output.flow else {
+        return Err("missing choice".into());
+    };
+    let result: BTreeMap<String, Value> = serde_json::from_value(continuation["values"].clone())?;
+    assert_eq!(result["url"], json!("https://example.invalid/year/2023/"));
+    assert_eq!(result["matched"], json!(["https://example.invalid/a"]));
+    Ok(())
+}
+
+#[test]
+fn object_setting_is_validated() -> Result<(), Box<dyn std::error::Error>> {
+    let manifest: RecipeManifest = serde_json::from_str(
+        r#"{
+      "schemaVersion":1,"apiVersion":"^1.0","minAppVersion":"0.1.0",
+      "id":"fixture","name":"Fixture","version":"1.0.0","description":"Fixture",
+      "permissions":{"hosts":["example.invalid"]},
+      "settings":{"endpoints":{"type":"object","default":{"by_year":"/year/{year}/"}}}
+    }"#,
+    )?;
+    openstream_core::recipe::validate_manifest(&manifest)?;
+    let nested: RecipeManifest = serde_json::from_str(
+        r#"{
+      "schemaVersion":1,"apiVersion":"^1.0","minAppVersion":"0.1.0",
+      "id":"fixture","name":"Fixture","version":"1.0.0","description":"Fixture",
+      "permissions":{"hosts":["example.invalid"]},
+      "settings":{"endpoints":{"type":"object","default":{"a":{"b":{"c":{"d":{"e":{"f":1}}}}}}}}
+    }"#,
+    )?;
+    assert!(openstream_core::recipe::validate_manifest(&nested).is_err());
+    Ok(())
+}

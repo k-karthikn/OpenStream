@@ -10,6 +10,42 @@ use std::{
     time::Duration,
 };
 
+fn merged_settings(
+    defaults: &BTreeMap<String, serde_json::Value>,
+    overrides: Option<&BTreeMap<String, serde_json::Value>>,
+) -> BTreeMap<String, serde_json::Value> {
+    let mut merged = defaults.clone();
+    if let Some(overrides) = overrides {
+        for (key, value) in overrides {
+            match (merged.get_mut(key), value) {
+                (Some(serde_json::Value::Object(base)), serde_json::Value::Object(over)) => {
+                    merge_object(base, over);
+                }
+                _ => {
+                    merged.insert(key.clone(), value.clone());
+                }
+            }
+        }
+    }
+    merged
+}
+
+fn merge_object(
+    base: &mut serde_json::Map<String, serde_json::Value>,
+    overrides: &serde_json::Map<String, serde_json::Value>,
+) {
+    for (key, value) in overrides {
+        match (base.get_mut(key), value) {
+            (Some(serde_json::Value::Object(nested)), serde_json::Value::Object(over)) => {
+                merge_object(nested, over);
+            }
+            _ => {
+                base.insert(key.clone(), value.clone());
+            }
+        }
+    }
+}
+
 struct Entry {
     manifest: ExtensionManifest,
     registry: Registry,
@@ -102,10 +138,10 @@ impl Runtime {
             .search(provider_id)
             .ok_or_else(|| ExtError::Extension("Unknown provider".into()))?
             .clone();
-        let mut settings = entry.manifest.settings.clone();
-        if let Some(overrides) = self.config.extensions.get(extension_id) {
-            settings.extend(overrides.clone());
-        }
+        let settings = merged_settings(
+            &entry.manifest.settings,
+            self.config.extensions.get(extension_id),
+        );
         let context = ExtensionContext {
             settings,
             data_dir: self.paths.data.join(extension_id),
@@ -142,10 +178,8 @@ impl Runtime {
 
     fn append_sources(&self, entry: &Entry, sources: &mut Vec<SearchSource>) {
         let manifest = &entry.manifest;
-        let mut settings = manifest.settings.clone();
-        if let Some(overrides) = self.config.extensions.get(&manifest.id) {
-            settings.extend(overrides.clone());
-        }
+        let settings =
+            merged_settings(&manifest.settings, self.config.extensions.get(&manifest.id));
         for (id, provider) in entry.registry.searches() {
             let capabilities = provider.capabilities();
             if capabilities.supports && !capabilities.aggregate {

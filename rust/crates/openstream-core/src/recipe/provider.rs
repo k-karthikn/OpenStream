@@ -34,6 +34,7 @@ impl RecipeExtension {
                         crate::api::recipe::Setting::Boolean { default } => json!(default),
                         crate::api::recipe::Setting::Number { default, .. } => json!(default),
                         crate::api::recipe::Setting::Strings { default } => json!(default),
+                        crate::api::recipe::Setting::Object { default } => json!(default),
                     };
                     (key.clone(), value)
                 })

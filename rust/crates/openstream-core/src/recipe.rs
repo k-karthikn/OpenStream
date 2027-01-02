@@ -379,6 +379,24 @@ async fn run_steps(
                     .collect();
                 values.insert(output.clone(), Value::Array(list));
             }
+            RecipeStep::Get {
+                input,
+                path,
+                default,
+                output,
+            } => {
+                let value = values::get(values, input)?;
+                let selected = values::get_path(value, path)
+                    .cloned()
+                    .or_else(|| default.as_deref().cloned())
+                    .unwrap_or(Value::Null);
+                values.insert(output.clone(), selected);
+            }
+            RecipeStep::Render { input, output } => {
+                let template = values::string(values::get(values, input)?)?;
+                let rendered = values::render(&template, values, 0)?;
+                values.insert(output.clone(), Value::String(rendered));
+            }
             RecipeStep::Fail { message } => {
                 return Err(ExtError::Scrape(message.clone()));
             }
@@ -404,9 +422,12 @@ async fn run_steps(
             } => {
                 let base = values::string(values::get(values, base)?)?;
                 let base = url::Url::parse(&base).map_err(invalid)?;
-                let path = values::string(values::get(values, input)?)?;
-                let joined = base.join(&path).map_err(invalid)?;
-                values.insert(output.clone(), Value::String(joined.to_string()));
+                let joined = values::map_shape(values::get(values, input)?, |value| {
+                    let path = values::string(value)?;
+                    let joined = base.join(&path).map_err(invalid)?;
+                    Ok(Value::String(joined.to_string()))
+                })?;
+                values.insert(output.clone(), joined);
             }
             RecipeStep::Slice {
                 input,
@@ -621,6 +642,7 @@ async fn run_steps(
                     let text = values::string(value)?;
                     match style {
                         DecodeStyle::JsonString => {
+                            let text = extract::html_unescape(&text);
                             let decoded: String =
                                 serde_json::from_str(&format!("\"{text}\"")).map_err(invalid)?;
                             Ok(Value::String(decoded))

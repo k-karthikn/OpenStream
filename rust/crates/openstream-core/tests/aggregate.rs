@@ -13,8 +13,9 @@ use semver::{Version, VersionReq};
 use std::sync::Arc;
 
 struct FixtureDocuments;
+#[async_trait]
 impl Documents for FixtureDocuments {
-    fn fetch(&self, _: &str) -> ExtResult<String> {
+    async fn fetch(&self, _: &str) -> ExtResult<String> {
         Err(ExtError::Http("No documents".into()))
     }
 }

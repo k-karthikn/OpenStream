@@ -2,8 +2,9 @@
 
 use crate::api::{
     ChoiceOption, ChoicePrompt, ExtError, ExtResult, FlowOutcome, MediaRequest, SearchResult,
-    recipe::{InputRule, RecipeStep},
+    recipe::{InputRule, MAX_CRAWL_PAGES, MAX_ITEMS, MAX_REGEX_LENGTH, RecipeStep},
 };
+use async_trait::async_trait;
 use regex::Regex;
 use scraper::{Html, Selector};
 use serde_json::{Map, Value, json};
@@ -20,8 +21,9 @@ pub use manifest::{
 pub use provider::RecipeExtension;
 
 /// Document access is supplied by the caller, allowing offline fixture execution.
+#[async_trait]
 pub trait Documents: Send + Sync {
-    fn fetch(&self, url: &str) -> ExtResult<String>;
+    async fn fetch(&self, url: &str) -> ExtResult<String>;
 }
 
 #[derive(Debug, Default)]
@@ -30,7 +32,7 @@ pub struct RecipeOutput {
     pub flow: Option<FlowOutcome>,
 }
 
-pub fn execute(
+pub async fn execute(
     steps: &[RecipeStep],
     mut values: BTreeMap<String, Value>,
     documents: &dyn Documents,
@@ -62,7 +64,7 @@ pub fn execute(
                 output,
             } => {
                 let url = string(get(&values, input)?)?;
-                let body = documents.fetch(&url)?;
+                let body = documents.fetch(&url).await?;
                 let value = match format {
                     crate::api::recipe::FetchFormat::Html => Value::String(body),
                     crate::api::recipe::FetchFormat::Json => {
@@ -98,6 +100,11 @@ pub fn execute(
                 pattern,
                 output,
             } => {
+                if pattern.len() > MAX_REGEX_LENGTH {
+                    return Err(invalid(format!(
+                        "Regex pattern exceeds {MAX_REGEX_LENGTH} bytes"
+                    )));
+                }
                 let regex = Regex::new(pattern).map_err(invalid)?;
                 let mut captures = Vec::new();
                 for value in items(get(&values, input)?) {
@@ -176,7 +183,7 @@ pub fn execute(
                 output,
             } => {
                 let mut list = items(get(&values, input)?);
-                list.truncate(*count as usize);
+                list.truncate((*count).min(MAX_ITEMS) as usize);
                 values.insert(output.clone(), Value::Array(list));
             }
             RecipeStep::Sort {
@@ -296,10 +303,11 @@ pub fn execute(
                     entry_selector,
                     link_selector,
                     next_selector.as_deref(),
-                    *max_pages,
-                    *max_items,
+                    (*max_pages).min(MAX_CRAWL_PAGES),
+                    (*max_items).min(MAX_ITEMS),
                     documents,
-                )?;
+                )
+                .await?;
                 values.insert(output.clone(), Value::Array(entries));
             }
         }
@@ -355,7 +363,7 @@ fn render(template: &str, values: &BTreeMap<String, Value>, index: usize) -> Ext
 }
 
 /// Resume a choice returned by the recipe interpreter.
-pub fn resume(
+pub async fn resume(
     continuation: Value,
     choice_id: &str,
     documents: &dyn Documents,
@@ -374,7 +382,8 @@ pub fn resume(
         .ok_or_else(|| invalid("Unknown choice"))?
         .clone();
     values.insert(input.to_owned(), entry);
-    execute(&steps, values, documents)?
+    execute(&steps, values, documents)
+        .await?
         .flow
         .ok_or_else(|| invalid("No flow outcome"))
 }

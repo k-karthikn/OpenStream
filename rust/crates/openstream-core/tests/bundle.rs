@@ -1,3 +1,4 @@
+use async_trait::async_trait;
 use openstream_core::{
     api::{ExtError, ExtResult},
     bundle::register_bundle,
@@ -10,8 +11,9 @@ use std::sync::Arc;
 
 struct OfflineDocuments;
 
+#[async_trait]
 impl Documents for OfflineDocuments {
-    fn fetch(&self, _: &str) -> ExtResult<String> {
+    async fn fetch(&self, _: &str) -> ExtResult<String> {
         Err(ExtError::Http("No fixture document".into()))
     }
 }

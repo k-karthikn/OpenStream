@@ -6,6 +6,7 @@ pub mod cache;
 pub mod config;
 pub mod download;
 pub mod handoff;
+pub mod http;
 pub mod matching;
 pub mod recipe;
 pub mod runtime;

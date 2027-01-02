@@ -92,7 +92,11 @@ impl SearchProvider for RecipeExtension {
         values.insert("query".into(), json!(query));
         values.insert("year".into(), json!(year));
         values.insert("source".into(), json!(self.manifest.id));
-        Ok(execute(&self.recipe.search, values, self.documents.as_ref())?.results)
+        Ok(
+            execute(&self.recipe.search, values, self.documents.as_ref())
+                .await?
+                .results,
+        )
     }
 
     async fn resolve(
@@ -104,7 +108,7 @@ impl SearchProvider for RecipeExtension {
         values.insert("title".into(), json!(result.title));
         values.insert("url".into(), json!(result.url));
         values.insert("source".into(), json!(result.source));
-        let outcome = execute(&self.recipe.resolve, values, self.documents.as_ref())?;
+        let outcome = execute(&self.recipe.resolve, values, self.documents.as_ref()).await?;
         match outcome.flow {
             Some(FlowOutcome::Ready { request }) => Ok(Some(request)),
             None | Some(FlowOutcome::Cancelled) => Ok(None),
@@ -122,7 +126,11 @@ impl SearchProvider for RecipeExtension {
         values.insert("title".into(), json!(result.title));
         values.insert("url".into(), json!(result.url));
         values.insert("source".into(), json!(result.source));
-        Ok(execute(&self.recipe.resolve, values, self.documents.as_ref())?.flow)
+        Ok(
+            execute(&self.recipe.resolve, values, self.documents.as_ref())
+                .await?
+                .flow,
+        )
     }
 
     async fn resume_flow(
@@ -131,6 +139,6 @@ impl SearchProvider for RecipeExtension {
         continuation: Value,
         choice_id: &str,
     ) -> ExtResult<FlowOutcome> {
-        super::resume(continuation, choice_id, self.documents.as_ref())
+        super::resume(continuation, choice_id, self.documents.as_ref()).await
     }
 }

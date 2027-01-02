@@ -54,7 +54,7 @@ Phase 1 progress
   execution and signing remain to be verified.
 - [x] RE-1: strict recipe manifest validator and limit constants (manifest size cap,
   schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
-- [ ] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist
+- [x] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist
   (including redirects), timeout/size caps, mock-transport tests.
 - [ ] RE-6: extension manager/store — add by URL, remove, enable/disable/select persistence,
   atomic writes, typed errors, unified registry (built-ins + installed + embedded).

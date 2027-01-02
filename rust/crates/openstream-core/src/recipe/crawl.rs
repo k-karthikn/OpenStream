@@ -2,7 +2,7 @@ use super::{Documents, ExtResult, Value, invalid};
 use scraper::{Html, Selector};
 use serde_json::json;
 
-pub(super) fn catalogue(
+pub(super) async fn catalogue(
     start: &str,
     entry_selector: &str,
     link_selector: &str,
@@ -23,7 +23,7 @@ pub(super) fn catalogue(
         if !visited.insert(url.to_string()) || entries.len() >= max_items as usize {
             break;
         }
-        let html = Html::parse_document(&documents.fetch(url.as_str())?);
+        let html = Html::parse_document(&documents.fetch(url.as_str()).await?);
         for entry in html.select(&entry_selector) {
             if entries.len() >= max_items as usize {
                 break;

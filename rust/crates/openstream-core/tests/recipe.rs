@@ -1,3 +1,4 @@
+use async_trait::async_trait;
 use openstream_core::{
     api::{ExtError, ExtResult, FlowOutcome, recipe::RecipeManifest},
     recipe::{Documents, execute},
@@ -7,8 +8,9 @@ use std::collections::BTreeMap;
 
 struct Fixture;
 
+#[async_trait]
 impl Documents for Fixture {
-    fn fetch(&self, url: &str) -> ExtResult<String> {
+    async fn fetch(&self, url: &str) -> ExtResult<String> {
         match url {
             "https://example.invalid/catalogue" => {
                 Ok("<a href='https://example.invalid/item'>Example</a>".into())
@@ -18,10 +20,10 @@ impl Documents for Fixture {
     }
 }
 
-#[test]
-fn search_and_resolve_fixture() -> Result<(), Box<dyn std::error::Error>> {
+#[tokio::test]
+async fn search_and_resolve_fixture() -> Result<(), Box<dyn std::error::Error>> {
     let manifest: RecipeManifest = serde_json::from_str(include_str!("fixtures/recipe.json"))?;
-    let output = execute(&manifest.search, BTreeMap::new(), &Fixture)?;
+    let output = execute(&manifest.search, BTreeMap::new(), &Fixture).await?;
     assert_eq!(output.results.len(), 1);
     let result = &output.results[0];
     assert_eq!(result.title, "Example");
@@ -29,7 +31,7 @@ fn search_and_resolve_fixture() -> Result<(), Box<dyn std::error::Error>> {
         ("title".into(), json!(result.title)),
         ("url".into(), json!(result.url)),
     ]);
-    let resolved = execute(&manifest.resolve, values, &Fixture)?;
+    let resolved = execute(&manifest.resolve, values, &Fixture).await?;
     assert!(matches!(resolved.flow, Some(FlowOutcome::Ready { .. })));
     Ok(())
 }
@@ -66,8 +68,8 @@ async fn recipe_participates_in_global_search() -> Result<(), Box<dyn std::error
     Ok(())
 }
 
-#[test]
-fn choice_resumes_with_selected_entry() -> Result<(), Box<dyn std::error::Error>> {
+#[tokio::test]
+async fn choice_resumes_with_selected_entry() -> Result<(), Box<dyn std::error::Error>> {
     use openstream_core::api::recipe::RecipeStep;
     use openstream_core::recipe::resume;
     let steps: Vec<RecipeStep> = serde_json::from_value(json!([
@@ -81,7 +83,8 @@ fn choice_resumes_with_selected_entry() -> Result<(), Box<dyn std::error::Error>
             {"title":"Second", "url":"https://example.invalid/second"}
         ]),
     )]);
-    let flow = execute(&steps, values, &Fixture)?
+    let flow = execute(&steps, values, &Fixture)
+        .await?
         .flow
         .ok_or("missing flow")?;
     let FlowOutcome::Choice {
@@ -92,10 +95,10 @@ fn choice_resumes_with_selected_entry() -> Result<(), Box<dyn std::error::Error>
         return Err("expected choice".into());
     };
     assert_eq!(prompt.options.len(), 2);
-    let FlowOutcome::Ready { request } = resume(continuation.clone(), "1", &Fixture)? else {
+    let FlowOutcome::Ready { request } = resume(continuation.clone(), "1", &Fixture).await? else {
         return Err("expected media".into());
     };
     assert_eq!(request.title, "Second");
-    assert!(resume(continuation, "9", &Fixture).is_err());
+    assert!(resume(continuation, "9", &Fixture).await.is_err());
     Ok(())
 }

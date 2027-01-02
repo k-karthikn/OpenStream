@@ -20,6 +20,14 @@ pub enum ExtError {
     Cancelled,
     #[error("HTTP request failed: {0}")]
     Http(String),
+    #[error("insecure URL (HTTPS required): {0}")]
+    InsecureUrl(String),
+    #[error("host is not allowed by recipe permissions: {0}")]
+    BlockedHost(String),
+    #[error("response exceeds size limit of {0} bytes")]
+    ResponseTooLarge(usize),
+    #[error("too many redirects (limit {0})")]
+    TooManyRedirects(u8),
     #[error("invalid recipe: {0}")]
     InvalidRecipe(String),
     #[error("invalid extension manifest: {0}")]

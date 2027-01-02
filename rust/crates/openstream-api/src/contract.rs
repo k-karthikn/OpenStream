@@ -46,6 +46,8 @@ pub struct ExtensionManifest {
     pub api: VersionReq,
     pub description: String,
     #[serde(default)]
+    pub monogram: Option<String>,
+    #[serde(default)]
     pub settings: BTreeMap<String, Value>,
 }
 

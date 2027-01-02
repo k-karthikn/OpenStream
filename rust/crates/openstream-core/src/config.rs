@@ -113,10 +113,7 @@ impl Config {
     pub fn save(&self, path: &std::path::Path) -> Result<(), ConfigError> {
         self.validate()?;
         let bytes = serde_json::to_vec_pretty(self)?;
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(path, bytes)?;
+        crate::atomic::write_atomic(path, &bytes)?;
         Ok(())
     }
 }

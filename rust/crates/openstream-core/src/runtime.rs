@@ -52,6 +52,24 @@ impl Runtime {
         Ok(())
     }
 
+    pub fn contains(&self, id: &str) -> bool {
+        self.entries.contains_key(id)
+    }
+
+    pub fn manifest(&self, id: &str) -> Option<&ExtensionManifest> {
+        self.entries.get(id).map(|entry| &entry.manifest)
+    }
+
+    pub fn dependencies(&self, id: &str) -> Option<&[String]> {
+        self.entries
+            .get(id)
+            .map(|entry| entry.dependencies.as_slice())
+    }
+
+    pub fn unregister(&mut self, id: &str) -> bool {
+        self.entries.remove(id).is_some()
+    }
+
     pub fn extensions(&self) -> impl Iterator<Item = (&ExtensionManifest, ExtensionState)> {
         self.entries.values().map(|entry| {
             let state = self
@@ -298,6 +316,7 @@ mod tests {
                 version: semver::Version::parse("1.0.0")?,
                 api: semver::VersionReq::parse("^1.0")?,
                 description: "Test fixture".into(),
+                monogram: None,
                 settings: Default::default(),
             },
         };

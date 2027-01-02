@@ -56,9 +56,9 @@ Phase 1 progress
   schema/api/app version gates, id/updateUrl/host validation, regex/step/page/item caps).
 - [x] RE-5: HTTP transport layer with HTTPS-only fetching and per-recipe host allowlist
   (including redirects), timeout/size caps, mock-transport tests.
-- [ ] RE-6: extension manager/store — add by URL, remove, enable/disable/select persistence,
+- [x] RE-6: extension manager/store — add by URL, remove, enable/disable/select persistence,
   atomic writes, typed errors, unified registry (built-ins + installed + embedded).
-- [ ] RE-7: update check/apply with rollback.
+- [x] RE-7: update check/apply with rollback.
 - [ ] RE-8: bundle contract and seeding embedded default recipes so the app does not start
   with an empty registry.
 - [ ] RE-4: aggregate/dependency recipes.

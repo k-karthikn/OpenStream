@@ -23,6 +23,7 @@ impl RecipeExtension {
             version: recipe.version.clone(),
             api: recipe.api_version.clone(),
             description: recipe.description.clone(),
+            monogram: recipe.monogram.clone(),
             settings: recipe
                 .settings
                 .iter()

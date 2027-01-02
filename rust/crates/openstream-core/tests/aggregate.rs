@@ -83,6 +83,7 @@ fn fixture(id: &str, fail: bool) -> Fixture {
             version: Version::new(1, 0, 0),
             api: VersionReq::STAR,
             description: String::new(),
+            monogram: None,
             settings: Default::default(),
         },
         fail,

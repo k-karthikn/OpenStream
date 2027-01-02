@@ -33,7 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tooling & CI:**
   - Source-neutral boundary check script (`scripts/check-boundaries.py`), version bump script
     (`scripts/bump-version.py`), desktop archive/Debian packaging scripts, Windows Inno Setup
-    installer definition, Android release build, and macOS iOS build job in CI.
+    installer definition, Android release build, and iOS build configuration (manual macOS
+  verification; not in CI).
 
 ### Notes
 - No bundled player, webview, or torrent engine; playback and magnets are handed off to the

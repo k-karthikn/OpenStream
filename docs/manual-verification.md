@@ -25,7 +25,8 @@ OS version, app revision and outcome for each run.
   - `linux`: release bundle, archive (`scripts/package-desktop.py`), and `.deb` (`scripts/package-linux-deb.py`)
   - `windows`: release bundle, archive, and Inno Setup installer (`packaging/windows/openstream.iss`) — requires Windows runner
   - `android`: release APK across `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`
-  - `ios`: release build (`--no-codesign`) for `aarch64-apple-ios` — requires macOS runner
+  - iOS build configuration exists in the Xcode project and `scripts/build-ios-rust.sh`, but
+    no iOS CI job is configured; manual macOS verification remains.
 
 ## Verification record (2027-01-02)
 
@@ -34,6 +35,10 @@ OS version, app revision and outcome for each run.
 - Linux release build and packaging verified locally:
   `dist/openstream-0.1.0-linux-x64.tar.gz` and `dist/openstream_0.1.0_amd64.deb`.
 - Android release APK build verified locally:
-  `build/app/outputs/flutter-apk/app-release.apk` (72.4 MB, 3 ABIs).
-- Windows runtime/installer execution and iOS build/runtime remain pending their respective
-  OS runners.
+  `build/app/outputs/flutter-apk/app-release.apk` (72.4 MB, 3 ABIs), and built by Verify CI
+  run [53320909209](https://github.com/k-karthikn/OpenStream/actions/runs/53320909209).
+- Windows release bundle, desktop archive, and Inno Setup installer built successfully by
+  Verify CI run [53322391348](https://github.com/k-karthikn/OpenStream/actions/runs/53322391348)
+  (Windows desktop-build job).
+- iOS build is not run in CI; build configuration remains for manual macOS/device
+  verification. Windows runtime/installer execution and hardware smoke checks remain pending.

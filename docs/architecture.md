@@ -395,8 +395,8 @@ Modules (split further once code exists):
   sidebar with fake repositories; golden tests dark + light; integration tests for key flows
   on a device/desktop.
 - **CI (GitHub Actions):** Linux job for Rust fmt/clippy/test + `flutter analyze`/`flutter test`
-  + boundary script; Windows job for Rust/Flutter desktop; Android build job; iOS build job
-  requires a macOS runner (add when available—this Linux workstation cannot build iOS).
+  + boundary script; Windows job for Rust/Flutter desktop; Android build job; iOS build
+  configuration kept for manual macOS verification (no iOS CI job; Linux cannot build iOS).
 - **Manual verification:** smoke checklist per platform for add extension by URL, select,
   search → choose → resolve → open externally / download, extension update confirmation, app
   update confirmation.

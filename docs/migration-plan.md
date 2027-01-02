@@ -9,7 +9,7 @@ table (`RE-*`, `API-*`, `SB-*`, ...).
 - [x] Phase 1 — Rust core foundation
 - [x] Phase 2 — Extensions workspace and port (v0.1 default recipes bundled; one source deferred)
 - [x] Phase 3 — FRB bridge + Flutter app shell
-- [x] Phase 4 — Platform hardening and packaging (Linux/Android local builds; Windows/iOS wired in CI)
+- [x] Phase 4 — Platform hardening and packaging (Linux/Android local builds; Windows CI; iOS build config deferred)
 - [x] Phase 5 — Release polish (v0.1.0 ready; CHANGELOG, README, boundary check, version script)
 
 Phase 1 progress
@@ -24,7 +24,7 @@ Phase 1 progress
 - [x] Offline recipe execution, fixture search/resolve integration, JSON cache, streaming
   download core and title matching parity gate.
 - [x] Android native packaging and debug APK build. iOS build wiring is present and
-  requires macOS verification.
+  requires manual macOS verification (not in CI).
 - [x] Recipe JSON schema decoding and schema/API/app version compatibility checks,
   with offline tests. The remaining RE-1 checks are still pending.
 - [x] Initial aggregate search runtime resolves recipe dependencies, merges results
@@ -67,8 +67,8 @@ Phase 1 progress
   enable/select, remove with confirmation, update check/apply, built-in protections, per-row
   busy/error state and missing-requires handling (`docs/feature-plan.md` API/SB/RS/RV tasks).
 
-**Next task:** All v0.1 phases (0–5) are complete. Post-v0.1 follow-ups: run macOS/Windows
-CI release jobs and hardware smoke checks from `docs/manual-verification.md`, consider code
+**Next task:** All v0.1 phases (0–5) are complete. Post-v0.1 follow-ups: run manual iOS macOS
+builds and hardware smoke checks from `docs/manual-verification.md`, consider code
 signing/store metadata, and revisit deferred external-sidecar sources only if a native
 Rust/HTTP approach is viable.
 
@@ -80,10 +80,10 @@ Decisions recorded 2027-01-02
   `unsafe_code = "forbid"`, no sidecar invocations, and dynamic source-neutrality checks
   against `openstream-extensions/recipes/` (without embedding source names in this repo);
   wired into `.github/workflows/verify.yml`.
-- Phase 4 platform evidence on Linux workstation: Linux release build + desktop archive +
-  `.deb` package and Android build verified locally; Windows installer (`ISCC.exe`) and iOS
-  (`macos-latest`, `--no-codesign`) are wired in `.github/workflows/verify.yml` and require
-  their respective runners for final execution/signing.
+- Phase 4 platform evidence: Linux release build + desktop archive + `.deb` package and
+  Android build verified locally; Android build and Windows bundle/archive/Inno Setup
+  installer passed Verify CI (runs 53320909209 and 53322391348). iOS build config remains
+  for manual macOS verification and is not in CI.
 - Phase 5 release polish: added `CHANGELOG.md`, updated `README.md` status, confirmed
   `scripts/bump-version.py` and `docs/releases.md`. Tagging/publishing is a separate manual
   release action.
@@ -240,11 +240,11 @@ Deliverables:
 - Platform integration: path_provider dirs, permissions/storage (Android scoped storage, iOS
   sandbox), desktop window/file handling, URL/magnet intent handoff, error/empty/loading UX.
 - Optional one-time config import from old eiga-cli v2 on desktop.
-- CI: Linux/Windows jobs, Android build; iOS build job prepared for a macOS runner.
+- CI: Linux/Windows jobs, Android build; iOS build configuration kept for manual macOS runs.
 - Manual smoke checklist per platform (`docs/manual-verification.md` once written).
 
-Acceptance: builds on all four primary platforms (iOS build verified on macOS hardware/CI);
-smoke checklist passes; no regressions in core/ext tests.
+Acceptance: builds on Linux/Windows/Android verified (iOS build configuration pending manual
+macOS verification); smoke checklist passes; no regressions in core/ext tests.
 
 ### Phase 5 — Release polish
 
@@ -261,8 +261,8 @@ repos only if explicitly requested.
   confirmation, rollback on failed update.
 - Resolve + choose release/quality via GUI flow, then open externally or download direct media.
 - Downloads with progress/cancel and safe paths; theme/accent/settings sheets.
-- Works on Android, iOS, Windows, Linux (iOS build verified on macOS CI; manual smoke on
-  available hardware).
+- Works on Android, iOS, Windows, Linux (Android/Windows CI builds passed; iOS build config
+  pending manual macOS verification; manual smoke on available hardware).
 - Core repo source-neutral; recipes and built-ins live only in `openstream-extensions`.
 - Offline tests green in both repos; CI running.
 
@@ -278,7 +278,7 @@ repos only if explicitly requested.
 | Untrusted recipe manifests from URLs | Security/privacy risk | Strict schema/size/step limits, HTTPS only, host allowlist enforced in core HTTP (incl. redirects), no executable content, version/app compatibility gates, rollback, optional hash/signature pinning later |
 | Recipe update URLs drift/break | Updates fail or stall | Prefer canonical tagged manifests in `openstream-extensions`; failed update keeps installed version and reports typed error; app releases can refresh embedded default recipes |
 | Built-ins/cross-repo pinning friction | Build breakage | Pin git tag/rev + commit Cargo.lock; document path override; CI verifies both repos together |
-| iOS cannot be built on this Linux machine | Unverified iOS | Keep code platform-neutral; add macOS CI runner; smoke later on real hardware/macOS |
+| iOS cannot be built on this Linux machine | Unverified iOS | Keep code platform-neutral; build config ready for manual macOS verification; smoke later on real hardware/macOS |
 | Config/behavior drift from old CLI | User confusion | Optional importer for neutral config keys; docs mapping; parity fixtures for extension behavior |
 
 ## 6. Immediate next step after review

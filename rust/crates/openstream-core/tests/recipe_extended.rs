@@ -93,7 +93,7 @@ async fn generic_transforms_and_embedded_json() -> Result<(), Box<dyn std::error
     assert_eq!(values["encoded"], json!("hello+world"));
     assert_eq!(values["url"], json!("https://player.invalid/1"));
     assert_eq!(values["mapped"][0]["quality"], json!("2160p"));
-    assert_eq!(values["sorted"][0]["seeds"], json!(1405.0));
+    assert_eq!(values["sorted"][0]["seeds"], json!(1405));
     let _ = output;
     Ok(())
 }

@@ -652,9 +652,17 @@ async fn run_steps(
                     }
                     .or(*default)
                     .unwrap_or(0.0);
-                    serde_json::Number::from_f64(parsed)
-                        .map(Value::Number)
-                        .ok_or_else(|| invalid("Non-finite number"))
+                    let number = if parsed.is_finite()
+                        && parsed.fract() == 0.0
+                        && parsed >= i64::MIN as f64
+                        && parsed <= i64::MAX as f64
+                    {
+                        serde_json::Number::from(parsed as i64)
+                    } else {
+                        serde_json::Number::from_f64(parsed)
+                            .ok_or_else(|| invalid("Non-finite number"))?
+                    };
+                    Ok(Value::Number(number))
                 };
                 let mapped =
                     extract::map_field(values::get(values, input)?, field.as_deref(), parse)?;

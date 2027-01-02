@@ -6,8 +6,8 @@ Update this checklist after each coherent commit. `docs/feature-plan.md` has the
 table (`RE-*`, `API-*`, `SB-*`, ...).
 
 - [x] Phase 0 — repo scaffold and plan
-- [ ] Phase 1 — Rust core foundation (in progress; remaining tasks below)
-- [ ] Phase 2 — Extensions workspace and port
+- [x] Phase 1 — Rust core foundation
+- [x] Phase 2 — Extensions workspace and port (v0.1 default recipes bundled; one source deferred)
 - [ ] Phase 3 — FRB bridge + Flutter app shell (shell and bridge started early)
 - [ ] Phase 4 — Platform hardening and packaging
 - [ ] Phase 5 — Release polish
@@ -59,7 +59,7 @@ Phase 1 progress
 - [x] RE-6: extension manager/store — add by URL, remove, enable/disable/select persistence,
   atomic writes, typed errors, unified registry (built-ins + installed + embedded).
 - [x] RE-7: update check/apply with rollback.
-- [ ] RE-8: bundle contract and seeding embedded default recipes so the app does not start
+- [x] RE-8: bundle contract and seeding embedded default recipes so the app does not start
   with an empty registry.
 - [x] RE-4: aggregate/dependency recipes, including missing-requires state surfaced in the
   manager and bridge and enforced when selecting an extension for search.
@@ -67,10 +67,8 @@ Phase 1 progress
   enable/select, remove with confirmation, update check/apply, built-in protections, per-row
   busy/error state and missing-requires handling (`docs/feature-plan.md` API/SB/RS/RV tasks).
 
-**Next task:** Phase 2 in `openstream-extensions` — create the default recipe manifests
-(`yts` first), fixtures/cases, catalog and bundle embedding, then finish RE-8 by pinning the
-bundle revision and confirming a fresh app seeds the defaults. Start without asking; stop only
-for a real blocker.
+**Next task:** Phase 3/4 hardening — verify fresh install behavior, platform builds, and
+external handoff smoke tests; revisit any remaining `docs/feature-plan.md` polish items.
 
 Decisions recorded 2027-01-01
 - Defer the optional developer CLI until the runtime needs a harness.

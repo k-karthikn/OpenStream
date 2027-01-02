@@ -13,7 +13,7 @@ serde_json.workspace = true
 tokio.workspace = true
 semver.workspace = true
 flutter_rust_bridge = "=2.13.0"
-openstream-extensions-bundle = { git = "https://github.com/k-karthikn/openstream-extensions.git", rev = "7f7156d8b2067d563a25f2b975f6b4b2b245c67f" }
+openstream-extensions-bundle = { git = "https://github.com/k-karthikn/openstream-extensions.git", rev = "47d3c665bf8705a70672f919cbe3f1509d086321" }
 
 # The generated FRB FFI module requires unsafe code.
 [lints.rust]

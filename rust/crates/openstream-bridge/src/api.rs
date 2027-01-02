@@ -1012,4 +1012,49 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         Ok(())
     }
+
+    #[test]
+    fn fresh_install_seeds_bundle_defaults() -> Result<(), Box<dyn std::error::Error>> {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        let root: PathBuf = std::env::temp_dir().join(format!(
+            "openstream-bridge-bundle-seed-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let data = root.join("data");
+        let cache = root.join("cache");
+        let downloads = root.join("downloads");
+        let transport = MockTransport::new(&[]);
+        let manager = build_manager(
+            data.to_str().ok_or("bad data path")?,
+            cache.to_str().ok_or("bad cache path")?,
+            downloads.to_str().ok_or("bad downloads path")?,
+            transport,
+            openstream_extensions_bundle::DEFAULT_RECIPES,
+            &[],
+        )?;
+        let catalog: Vec<serde_json::Value> =
+            serde_json::from_str(openstream_extensions_bundle::CATALOG)?;
+        let mut expected_ids: Vec<String> = catalog
+            .iter()
+            .filter_map(|entry| entry.get("id").and_then(serde_json::Value::as_str))
+            .map(str::to_owned)
+            .collect();
+        expected_ids.sort();
+        let listed = manager.list();
+        let mut actual_ids: Vec<String> = listed.iter().map(|item| item.id.clone()).collect();
+        actual_ids.sort();
+        assert!(!actual_ids.is_empty());
+        assert_eq!(actual_ids, expected_ids);
+        for item in listed {
+            assert!(
+                item.missing_requires.is_empty(),
+                "seeded recipe {} has missing requires: {:?}",
+                item.id,
+                item.missing_requires
+            );
+        }
+        let _ = std::fs::remove_dir_all(&root);
+        Ok(())
+    }
 }

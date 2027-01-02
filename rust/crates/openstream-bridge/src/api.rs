@@ -1,17 +1,21 @@
 //! Data transfer objects for the Flutter application.
 
-use openstream_core::config::{Accent, Config, ThemeMode};
+use openstream_core::config::{Accent, AppPaths, Config, ThemeMode};
 use openstream_core::{
-    config::{AppPaths, ExtensionState},
-    runtime::Runtime,
+    api::Extension,
+    http::{HttpDocumentsFactory, HttpPolicy, HttpsClient, ReqwestTransport},
+    manager::{ExtensionInfo, ExtensionKind, ExtensionManager, ManagerError},
 };
 use std::{
     path::{Path, PathBuf},
-    sync::{Mutex, OnceLock},
+    sync::{Arc, OnceLock},
     time::Duration,
 };
+use tokio::sync::Mutex as AsyncMutex;
 
-static RUNTIME: OnceLock<Mutex<Runtime>> = OnceLock::new();
+type SharedManager = AsyncMutex<ExtensionManager>;
+
+static RUNTIME: OnceLock<SharedManager> = OnceLock::new();
 
 #[derive(Debug, Clone)]
 pub struct AppUpdateDto {
@@ -34,67 +38,275 @@ pub async fn check_app_update(feed: String) -> Result<Option<AppUpdateDto>, Stri
 }
 
 pub fn initialize(data: String, cache: String, downloads: String) -> Result<(), String> {
-    let config = Config::load(&PathBuf::from(&data).join("settings.json"))
+    let transport = Arc::new(ReqwestTransport::new().map_err(|error| error.to_string())?);
+    let manager = build_manager(
+        &data,
+        &cache,
+        &downloads,
+        transport,
+        openstream_extensions_bundle::DEFAULT_RECIPES,
+        &[],
+    )?;
+    RUNTIME
+        .set(AsyncMutex::new(manager))
+        .map_err(|_| "Already initialized".to_owned())
+}
+
+fn build_manager(
+    data: &str,
+    cache: &str,
+    downloads: &str,
+    transport: Arc<dyn openstream_core::http::HttpTransport>,
+    embedded_recipes: &[&str],
+    builtins: &[&dyn Extension],
+) -> Result<ExtensionManager, String> {
+    let config = Config::load(&PathBuf::from(data).join("settings.json"))
         .map_err(|error| error.to_string())?;
     let paths = AppPaths {
         data: data.into(),
         cache: cache.into(),
         downloads: downloads.into(),
     };
-    RUNTIME
-        .set(Mutex::new(Runtime::new(config, paths)))
-        .map_err(|_| "Already initialized".to_owned())
+    let policy = HttpPolicy::default();
+    let fetcher = HttpsClient::public(transport.clone(), policy.clone());
+    let documents = Arc::new(HttpDocumentsFactory::new(transport, policy));
+    let app_version =
+        semver::Version::parse(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?;
+    ExtensionManager::open(
+        config,
+        paths,
+        app_version,
+        embedded_recipes,
+        builtins,
+        fetcher,
+        documents,
+    )
+    .map_err(|error| error.to_string())
+}
+
+fn error_code(error: &ManagerError) -> String {
+    error.code().to_owned()
 }
 
 #[derive(Debug, Clone)]
 pub struct ExtensionDto {
     pub id: String,
     pub name: String,
+    pub description: String,
     pub version: String,
+    pub monogram: Option<String>,
+    pub kind: String,
     pub enabled: bool,
     pub selected: bool,
+    pub source_url: Option<String>,
+    pub update_url: Option<String>,
+    pub missing_requires: Vec<String>,
+    pub update_available: Option<String>,
+    pub has_previous: bool,
+    pub status: String,
 }
 
-pub fn list_extensions() -> Result<Vec<ExtensionDto>, String> {
-    let runtime = RUNTIME
-        .get()
-        .ok_or("Not initialized")?
-        .lock()
-        .map_err(|e| e.to_string())?;
-    Ok(runtime
-        .extensions()
-        .map(|(manifest, state)| ExtensionDto {
-            id: manifest.id.clone(),
-            name: manifest.name.clone(),
-            version: manifest.version.to_string(),
-            enabled: state.enabled,
-            selected: state.selected,
+#[derive(Debug, Clone)]
+pub struct ExtensionActionResultDto {
+    pub ok: bool,
+    pub error_code: Option<String>,
+    pub error_message: Option<String>,
+    pub extension: Option<ExtensionDto>,
+}
+
+#[derive(Debug, Clone)]
+pub struct UpdateInfoDto {
+    pub id: String,
+    pub current_version: String,
+    pub new_version: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ExtensionUpdateResultDto {
+    pub id: String,
+    pub ok: bool,
+    pub error_code: Option<String>,
+    pub error_message: Option<String>,
+    pub extension: Option<ExtensionDto>,
+}
+
+impl ExtensionActionResultDto {
+    fn success(info: ExtensionInfo) -> Self {
+        Self {
+            ok: true,
+            error_code: None,
+            error_message: None,
+            extension: Some(to_extension_dto(&info)),
+        }
+    }
+
+    fn failure(error: &ManagerError) -> Self {
+        Self {
+            ok: false,
+            error_code: Some(error_code(error)),
+            error_message: Some(error.to_string()),
+            extension: None,
+        }
+    }
+
+    fn error(message: impl Into<String>) -> Self {
+        Self {
+            ok: false,
+            error_code: Some("internal".into()),
+            error_message: Some(message.into()),
+            extension: None,
+        }
+    }
+}
+
+fn to_extension_dto(info: &ExtensionInfo) -> ExtensionDto {
+    ExtensionDto {
+        id: info.id.clone(),
+        name: info.name.clone(),
+        description: info.description.clone(),
+        version: info.version.to_string(),
+        monogram: info.monogram.clone(),
+        kind: match info.kind {
+            ExtensionKind::Builtin => "builtin",
+            ExtensionKind::Recipe => "recipe",
+        }
+        .into(),
+        enabled: info.enabled,
+        selected: info.selected,
+        source_url: info.source_url.clone(),
+        update_url: info.update_url.clone(),
+        missing_requires: info.missing_requires.clone(),
+        update_available: info.update_available.as_ref().map(ToString::to_string),
+        has_previous: info.has_previous,
+        status: if info.missing_requires.is_empty() {
+            "idle"
+        } else {
+            "missing_requires"
+        }
+        .into(),
+    }
+}
+
+async fn lock_manager() -> Result<tokio::sync::MutexGuard<'static, ExtensionManager>, String> {
+    let runtime = RUNTIME.get().ok_or_else(|| "Not initialized".to_owned())?;
+    Ok(runtime.lock().await)
+}
+
+pub async fn list_extensions() -> Result<Vec<ExtensionDto>, String> {
+    let manager = lock_manager().await?;
+    Ok(manager.list().iter().map(to_extension_dto).collect())
+}
+
+pub async fn set_extension_state(id: String, enabled: bool, selected: bool) -> Result<(), String> {
+    let mut manager = lock_manager().await?;
+    manager
+        .set_state(&id, enabled, selected)
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+pub async fn add_extension(url: String) -> ExtensionActionResultDto {
+    let Ok(mut manager) = lock_manager().await else {
+        return ExtensionActionResultDto::error("Not initialized");
+    };
+    match manager.add_extension(&url).await {
+        Ok(info) => ExtensionActionResultDto::success(info),
+        Err(error) => ExtensionActionResultDto::failure(&error),
+    }
+}
+
+pub async fn remove_extension(id: String) -> ExtensionActionResultDto {
+    let Ok(mut manager) = lock_manager().await else {
+        return ExtensionActionResultDto::error("Not initialized");
+    };
+    match manager.remove_extension(&id) {
+        Ok(()) => ExtensionActionResultDto {
+            ok: true,
+            error_code: None,
+            error_message: None,
+            extension: manager.info(&id).map(|info| to_extension_dto(&info)),
+        },
+        Err(error) => ExtensionActionResultDto::failure(&error),
+    }
+}
+
+pub async fn set_extension_enabled(id: String, enabled: bool) -> ExtensionActionResultDto {
+    let Ok(mut manager) = lock_manager().await else {
+        return ExtensionActionResultDto::error("Not initialized");
+    };
+    match manager.set_enabled(&id, enabled) {
+        Ok(info) => ExtensionActionResultDto::success(info),
+        Err(error) => ExtensionActionResultDto::failure(&error),
+    }
+}
+
+pub async fn set_extension_selected(id: String, selected: bool) -> ExtensionActionResultDto {
+    let Ok(mut manager) = lock_manager().await else {
+        return ExtensionActionResultDto::error("Not initialized");
+    };
+    match manager.set_selected(&id, selected) {
+        Ok(info) => ExtensionActionResultDto::success(info),
+        Err(error) => ExtensionActionResultDto::failure(&error),
+    }
+}
+
+pub async fn rollback_extension(id: String) -> ExtensionActionResultDto {
+    let Ok(mut manager) = lock_manager().await else {
+        return ExtensionActionResultDto::error("Not initialized");
+    };
+    match manager.rollback_extension(&id) {
+        Ok(info) => ExtensionActionResultDto::success(info),
+        Err(error) => ExtensionActionResultDto::failure(&error),
+    }
+}
+
+pub async fn check_extension_updates() -> Result<Vec<UpdateInfoDto>, String> {
+    let mut manager = lock_manager().await?;
+    Ok(manager
+        .check_updates()
+        .await
+        .into_iter()
+        .map(|update| UpdateInfoDto {
+            id: update.id,
+            current_version: update.current.to_string(),
+            new_version: update.available.to_string(),
         })
         .collect())
 }
 
-pub fn set_extension_state(id: String, enabled: bool, selected: bool) -> Result<(), String> {
-    let mut runtime = RUNTIME
-        .get()
-        .ok_or("Not initialized")?
-        .lock()
-        .map_err(|e| e.to_string())?;
-    if !runtime.extensions().any(|(manifest, _)| manifest.id == id) {
-        return Err("Unknown extension".into());
+pub async fn update_extensions(ids: Vec<String>) -> Vec<ExtensionUpdateResultDto> {
+    let Ok(mut manager) = lock_manager().await else {
+        return ids
+            .into_iter()
+            .map(|id| ExtensionUpdateResultDto {
+                id,
+                ok: false,
+                error_code: Some("internal".into()),
+                error_message: Some("Not initialized".into()),
+                extension: None,
+            })
+            .collect();
+    };
+    let mut results = Vec::with_capacity(ids.len());
+    for id in ids {
+        match manager.update_extension(&id, None).await {
+            Ok(info) => results.push(ExtensionUpdateResultDto {
+                id,
+                ok: true,
+                error_code: None,
+                error_message: None,
+                extension: Some(to_extension_dto(&info)),
+            }),
+            Err(error) => results.push(ExtensionUpdateResultDto {
+                id: id.clone(),
+                ok: false,
+                error_code: Some(error_code(&error)),
+                error_message: Some(error.to_string()),
+                extension: manager.info(&id).map(|info| to_extension_dto(&info)),
+            }),
+        }
     }
-    let mut config = runtime.config.clone();
-    config.extension_states.insert(
-        id,
-        ExtensionState {
-            enabled,
-            selected: enabled && selected,
-        },
-    );
-    config
-        .save(&runtime.paths.data.join("settings.json"))
-        .map_err(|e| e.to_string())?;
-    runtime.config = config;
-    Ok(())
+    results
 }
 
 #[derive(Debug, Clone)]
@@ -109,7 +321,7 @@ pub fn load_settings(path: String) -> Result<SettingsDto, String> {
     Ok(to_dto(config))
 }
 
-pub fn save_settings(path: String, settings: SettingsDto) -> Result<(), String> {
+pub async fn save_settings(path: String, settings: SettingsDto) -> Result<(), String> {
     let theme = match settings.theme.as_str() {
         "dark" => ThemeMode::Dark,
         "light" => ThemeMode::Light,
@@ -128,29 +340,29 @@ pub fn save_settings(path: String, settings: SettingsDto) -> Result<(), String> 
         "gold" => Accent::Gold,
         _ => return Err("Unknown accent".into()),
     };
-    let mut runtime = RUNTIME
-        .get()
-        .map(|runtime| runtime.lock().map_err(|error| error.to_string()))
-        .transpose()?;
-    let is_runtime_path = runtime
-        .as_ref()
-        .is_some_and(|runtime| runtime.paths.data.join("settings.json") == Path::new(&path));
-    let mut config = if is_runtime_path {
-        runtime
-            .as_ref()
-            .map(|runtime| runtime.config.clone())
-            .ok_or("Not initialized")?
-    } else {
-        Config::load(Path::new(&path)).map_err(|error| error.to_string())?
+    let target = Path::new(&path);
+    let mut guard = match RUNTIME.get() {
+        Some(runtime) => Some(runtime.lock().await),
+        None => None,
     };
-    config.theme = theme;
-    config.accent = accent;
-    config.search_limit = settings.search_limit as usize;
-    config
-        .save(Path::new(&path))
-        .map_err(|error| error.to_string())?;
-    if is_runtime_path && let Some(runtime) = runtime.as_mut() {
-        runtime.config = config;
+    let is_runtime_path = guard
+        .as_ref()
+        .is_some_and(|manager| manager.runtime().paths.data.join("settings.json") == target);
+    if is_runtime_path {
+        if let Some(manager) = guard.as_mut() {
+            let mut config = manager.runtime().config.clone();
+            config.theme = theme;
+            config.accent = accent;
+            config.search_limit = settings.search_limit as usize;
+            config.save(target).map_err(|error| error.to_string())?;
+            manager.runtime_mut().config = config;
+        }
+    } else {
+        let mut config = Config::load(target).map_err(|error| error.to_string())?;
+        config.theme = theme;
+        config.accent = accent;
+        config.search_limit = settings.search_limit as usize;
+        config.save(target).map_err(|error| error.to_string())?;
     }
     Ok(())
 }
@@ -203,11 +415,17 @@ pub struct SearchResponseDto {
 
 /// Search the currently selected providers.
 pub async fn search(query: String, year: Option<u16>, limit: u32) -> SearchResponseDto {
-    let ((sources, errors), configured_limit) = RUNTIME
-        .get()
-        .and_then(|runtime| runtime.lock().ok())
-        .map(|runtime| (runtime.search_plan(), runtime.config.search_limit))
-        .unwrap_or(((Vec::new(), Vec::new()), 0));
+    let ((sources, errors), configured_limit) = match RUNTIME.get() {
+        Some(runtime) => {
+            let guard = runtime.lock().await;
+            let manager = &*guard;
+            (
+                manager.runtime().search_plan(),
+                manager.runtime().config.search_limit,
+            )
+        }
+        None => ((Vec::new(), Vec::new()), 0),
+    };
     let mut response = openstream_core::search::search(
         sources,
         &query,
@@ -259,7 +477,6 @@ pub struct MediaDto {
 }
 
 pub async fn resolve(item: SearchItemDto) -> Result<Option<MediaDto>, String> {
-    let sources = RUNTIME.get().ok_or("Not initialized")?;
     let result = openstream_core::api::SearchResult {
         title: item.title,
         url: item.url,
@@ -270,8 +487,11 @@ pub async fn resolve(item: SearchItemDto) -> Result<Option<MediaDto>, String> {
         score: 0.0,
     };
     let (provider, context) = {
-        let runtime = sources.lock().map_err(|e| e.to_string())?;
-        runtime.resolve_source(&result).map_err(|e| e.to_string())?
+        let manager = lock_manager().await?;
+        manager
+            .runtime()
+            .resolve_source(&result)
+            .map_err(|e| e.to_string())?
     };
     let request = provider
         .resolve(&context, &result)
@@ -294,7 +514,7 @@ use openstream_core::api::{ExtensionContext, FlowOutcome, SearchProvider};
 use std::{
     collections::HashMap,
     sync::{
-        Arc,
+        Mutex,
         atomic::{AtomicU32, Ordering},
     },
 };
@@ -334,12 +554,11 @@ pub async fn begin_flow(item: SearchItemDto) -> Result<FlowDto, String> {
         score: 0.0,
     };
     let (provider, context) = {
-        let runtime = RUNTIME
-            .get()
-            .ok_or("Not initialized")?
-            .lock()
-            .map_err(|e| e.to_string())?;
-        runtime.resolve_source(&result).map_err(|e| e.to_string())?
+        let manager = lock_manager().await?;
+        manager
+            .runtime()
+            .resolve_source(&result)
+            .map_err(|e| e.to_string())?
     };
     let flow = provider
         .resolve_flow(&context, &result)
@@ -454,14 +673,10 @@ use crate::download_state::DOWNLOADS;
 
 /// Start a direct media download in the app's downloads directory.
 pub async fn start_download(url: String, title: String) -> Result<u64, String> {
-    let directory = RUNTIME
-        .get()
-        .ok_or("Not initialized")?
-        .lock()
-        .map_err(|e| e.to_string())?
-        .paths
-        .downloads
-        .clone();
+    let directory = {
+        let manager = lock_manager().await?;
+        manager.runtime().paths.downloads.clone()
+    };
     let reader = open_http_media(&url).await.map_err(|e| e.to_string())?;
     tokio::fs::create_dir_all(&directory)
         .await
@@ -577,4 +792,223 @@ pub fn cancel_download(id: u64) -> Result<bool, String> {
         .lock()
         .map_err(|e| e.to_string())?;
     Ok(downloads.manager.cancel(id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openstream_core::{
+        api::{ExtError, ExtResult, Extension, ExtensionManifest, Registry},
+        http::{HttpTransport, RawResponse},
+    };
+    use semver::{Version, VersionReq};
+    use std::{
+        collections::HashMap,
+        path::PathBuf,
+        sync::atomic::{AtomicU64, Ordering},
+    };
+
+    type Route = (u16, Option<String>, Vec<u8>);
+
+    struct MockTransport {
+        routes: std::sync::Mutex<HashMap<String, Route>>,
+    }
+
+    impl MockTransport {
+        fn new(routes: &[(&str, &str)]) -> Arc<Self> {
+            Arc::new(Self {
+                routes: std::sync::Mutex::new(
+                    routes
+                        .iter()
+                        .map(|(url, body)| {
+                            ((*url).to_owned(), (200, None, body.as_bytes().to_vec()))
+                        })
+                        .collect(),
+                ),
+            })
+        }
+
+        fn set(&self, url: &str, body: &str) {
+            self.routes
+                .lock()
+                .expect("routes")
+                .insert(url.to_owned(), (200, None, body.as_bytes().to_vec()));
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl HttpTransport for MockTransport {
+        async fn get(&self, url: &str, max_bytes: usize) -> ExtResult<RawResponse> {
+            let guard = self
+                .routes
+                .lock()
+                .map_err(|error| ExtError::Http(error.to_string()))?;
+            let (status, location, body) = guard
+                .get(url)
+                .cloned()
+                .ok_or_else(|| ExtError::Http(format!("No mock route for {url}")))?;
+            if body.len() > max_bytes {
+                return Err(ExtError::ResponseTooLarge(max_bytes));
+            }
+            Ok(RawResponse {
+                status,
+                location,
+                body,
+            })
+        }
+    }
+
+    struct Builtin(ExtensionManifest);
+
+    impl Extension for Builtin {
+        fn manifest(&self) -> &ExtensionManifest {
+            &self.0
+        }
+
+        fn register(&self, _: &mut Registry) -> ExtResult<()> {
+            Ok(())
+        }
+    }
+
+    fn manifest(id: &str, version: &str, extra: &str) -> String {
+        format!(
+            r#"{{"schemaVersion":1,"apiVersion":"^1.0","minAppVersion":"0.1.0",
+            "id":"{id}","name":"Name {id}","version":"{version}","description":"Fixture",
+            "monogram":"FX","updateUrl":"https://updates.invalid/{id}.json",
+            {extra}"permissions":{{"hosts":["source.invalid"]}}}}"#
+        )
+    }
+
+    #[tokio::test]
+    async fn extension_management_round_trip_over_mock_http()
+    -> Result<(), Box<dyn std::error::Error>> {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        let root: PathBuf = std::env::temp_dir().join(format!(
+            "openstream-bridge-api-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let data = root.join("data");
+        let cache = root.join("cache");
+        let downloads = root.join("downloads");
+        let url = "https://recipes.invalid/fixture.json";
+        let update_url = "https://updates.invalid/fixture.json";
+        let transport = MockTransport::new(&[
+            (url, &manifest("fixture", "1.0.0", "")),
+            (update_url, &manifest("fixture", "1.0.0", "")),
+            (
+                "https://recipes.invalid/group.json",
+                &manifest("group", "1.0.0", r#""requires":["dep"],"#),
+            ),
+        ]);
+        let builtin = Builtin(ExtensionManifest {
+            id: "builtin".into(),
+            name: "Built-in".into(),
+            version: Version::new(1, 0, 0),
+            api: VersionReq::parse("^1.0")?,
+            description: "Built-in fixture".into(),
+            monogram: Some("BI".into()),
+            settings: Default::default(),
+        });
+        let manager = build_manager(
+            data.to_str().ok_or("path")?,
+            cache.to_str().ok_or("path")?,
+            downloads.to_str().ok_or("path")?,
+            transport.clone(),
+            &[],
+            &[&builtin],
+        )?;
+        RUNTIME
+            .set(AsyncMutex::new(manager))
+            .map_err(|_| "already initialized")?;
+
+        let listed = list_extensions().await?;
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].kind, "builtin");
+
+        let bad_url = add_extension("http://recipes.invalid/fixture.json".into()).await;
+        assert!(!bad_url.ok);
+        assert_eq!(bad_url.error_code.as_deref(), Some("invalid_url"));
+
+        let added = add_extension(url.into()).await;
+        assert!(added.ok, "{:?}", added.error_code);
+        let added = added.extension.ok_or("missing extension")?;
+        assert_eq!(added.id, "fixture");
+        assert_eq!(added.kind, "recipe");
+        assert_eq!(added.monogram.as_deref(), Some("FX"));
+        assert_eq!(added.source_url.as_deref(), Some(url));
+        assert!(added.enabled && added.selected);
+        assert_eq!(added.status, "idle");
+
+        let duplicate = add_extension(url.into()).await;
+        assert!(!duplicate.ok);
+        assert_eq!(duplicate.error_code.as_deref(), Some("duplicate"));
+
+        let disabled = set_extension_enabled("fixture".into(), false).await;
+        assert!(disabled.ok);
+        let disabled = disabled.extension.ok_or("missing extension")?;
+        assert!(!disabled.enabled && !disabled.selected);
+        let enabled = set_extension_enabled("fixture".into(), true).await;
+        assert!(enabled.ok);
+        let deselected = set_extension_selected("fixture".into(), false).await;
+        assert!(deselected.ok);
+        assert!(!deselected.extension.ok_or("missing")?.selected);
+
+        let checking = check_extension_updates().await?;
+        assert!(checking.is_empty());
+        transport.set(update_url, &manifest("fixture", "1.1.0", ""));
+        let updates = check_extension_updates().await?;
+        assert_eq!(updates.len(), 1);
+        assert_eq!(updates[0].current_version, "1.0.0");
+        assert_eq!(updates[0].new_version, "1.1.0");
+        let listed = list_extensions().await?;
+        let fixture = listed
+            .iter()
+            .find(|extension| extension.id == "fixture")
+            .ok_or("fixture missing")?;
+        assert_eq!(fixture.update_available.as_deref(), Some("1.1.0"));
+
+        let results = update_extensions(vec!["fixture".into(), "builtin".into()]).await;
+        assert_eq!(results.len(), 2);
+        assert!(results[0].ok);
+        assert_eq!(
+            results[0]
+                .extension
+                .as_ref()
+                .map(|item| item.version.as_str()),
+            Some("1.1.0")
+        );
+        assert!(!results[1].ok);
+        assert_eq!(results[1].error_code.as_deref(), Some("builtin_immutable"));
+
+        let remove_builtin = remove_extension("builtin".into()).await;
+        assert_eq!(
+            remove_builtin.error_code.as_deref(),
+            Some("builtin_immutable")
+        );
+        let rolled_back = rollback_extension("fixture".into()).await;
+        assert!(rolled_back.ok);
+        assert_eq!(
+            rolled_back.extension.map(|item| item.version),
+            Some("1.0.0".to_owned())
+        );
+        let removed = remove_extension("fixture".into()).await;
+        assert!(removed.ok);
+        let missing = remove_extension("fixture".into()).await;
+        assert_eq!(missing.error_code.as_deref(), Some("not_found"));
+
+        let group = add_extension("https://recipes.invalid/group.json".into()).await;
+        assert!(group.ok);
+        let group = group.extension.ok_or("missing group")?;
+        assert_eq!(group.missing_requires, vec!["dep".to_owned()]);
+        assert!(!group.selected);
+        assert_eq!(group.status, "missing_requires");
+        let select = set_extension_selected("group".into(), true).await;
+        assert_eq!(select.error_code.as_deref(), Some("missing_requires"));
+
+        let persisted = std::fs::read_to_string(data.join("settings.json"))?;
+        assert!(persisted.contains("group"));
+        let _ = std::fs::remove_dir_all(&root);
+        Ok(())
+    }
 }

@@ -61,19 +61,22 @@ Phase 1 progress
 - [x] RE-7: update check/apply with rollback.
 - [ ] RE-8: bundle contract and seeding embedded default recipes so the app does not start
   with an empty registry.
-- [ ] RE-4: aggregate/dependency recipes.
-- [ ] Bridge + Flutter wiring for extension management, updates, and download UI
-  (`docs/feature-plan.md` API/SB/RS/RV tasks).
+- [x] RE-4: aggregate/dependency recipes, including missing-requires state surfaced in the
+  manager and bridge and enforced when selecting an extension for search.
+- [x] Bridge + Flutter wiring for extension management, updates, and download UI: add-by-URL,
+  enable/select, remove with confirmation, update check/apply, built-in protections, per-row
+  busy/error state and missing-requires handling (`docs/feature-plan.md` API/SB/RS/RV tasks).
 
-**Next task:** Finish RE-1 (manifest validator), then RE-5 (HTTP transport + host allowlist), then
-RE-6 (extension manager/store), then RE-7/RE-8. These are ordinary defensive parsing and
-validation tasks for JSON recipe data: implement with offline tests and commit each item.
-Start without asking; stop only for a real blocker.
+**Next task:** Phase 2 in `openstream-extensions` — create the default recipe manifests
+(`yts` first), fixtures/cases, catalog and bundle embedding, then finish RE-8 by pinning the
+bundle revision and confirming a fresh app seeds the defaults. Start without asking; stop only
+for a real blocker.
 
 Decisions recorded 2027-01-01
 - Defer the optional developer CLI until the runtime needs a harness.
-- Use the platform system directories for app data, cache and downloads. The app starts
-  with an empty registry until the extension bundle is integrated.
+- Use the platform system directories for app data, cache and downloads. The bridge opens the
+  extension manager and seeds the embedded default recipes from `openstream-extensions-bundle`
+  on first run; user-added recipes are stored under `<data>/extensions/<id>/`.
 - Use separate search and command registry namespaces. Choice continuations carry
   handler-owned JSON data, with choice IDs supplied on resume.
 - Keep recipe steps as a tagged, typed vocabulary with named inputs and outputs. The

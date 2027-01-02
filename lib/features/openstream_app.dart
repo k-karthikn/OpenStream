@@ -36,7 +36,11 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
   int _searchGeneration = 0;
   final _filterController = TextEditingController();
   String? _managed;
-  bool _changingExtension = false;
+  final _addController = TextEditingController();
+  String? _addError;
+  bool _addingExtension = false;
+  final Set<String> _busyExtensions = {};
+  bool _checkingExtensions = false;
   final _query = TextEditingController();
   final _navigator = GlobalKey<NavigatorState>();
   final _downloads = ValueNotifier<List<api.DownloadDto>>([]);
@@ -55,6 +59,7 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
   void dispose() {
     _query.dispose();
     _filterController.dispose();
+    _addController.dispose();
     _downloadTimer?.cancel();
     _downloads.dispose();
     super.dispose();
@@ -388,29 +393,313 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
     );
   }
 
-  Future<void> _changeExtension(
+  String _extensionErrorMessage(
+    String? code,
+    String? message, [
+    api.ExtensionDto? extension,
+  ]) {
+    switch (code) {
+      case 'invalid_url':
+        return 'Enter a valid HTTPS URL';
+      case 'unreachable':
+        return 'Could not reach the extension URL';
+      case 'invalid_manifest':
+        return 'The extension manifest is invalid';
+      case 'incompatible_version':
+        return 'This extension needs a newer app version';
+      case 'duplicate':
+        return 'This extension is already installed';
+      case 'conflict':
+        return 'An extension with this id is built in';
+      case 'missing_requires':
+        final missing = extension?.missingRequires ?? const <String>[];
+        return missing.isEmpty
+            ? (message ?? 'Missing required extensions')
+            : 'Missing required extensions: ${missing.join(', ')}';
+      case 'builtin_immutable':
+        return 'Built-in extensions update with the app';
+      case 'not_found':
+        return 'Extension not found';
+      case 'no_update':
+        return 'No update is available';
+      case 'no_rollback':
+        return 'No previous version to restore';
+      default:
+        return message ?? 'Extension action failed';
+    }
+  }
+
+  void _toast(String message) {
+    final context = _navigator.currentContext;
+    if (context != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _addExtension() async {
+    if (_addingExtension) return;
+    final url = _addController.text.trim();
+    if (url.isEmpty) {
+      setState(() => _addError = 'Enter an extension URL');
+      return;
+    }
+    final parsed = Uri.tryParse(url);
+    if (!url.startsWith('https://') || parsed == null || parsed.host.isEmpty) {
+      setState(() => _addError = 'URL must start with https://');
+      return;
+    }
+    setState(() {
+      _addingExtension = true;
+      _addError = null;
+    });
+    try {
+      final result = await widget.repository.addExtension(url);
+      if (!mounted) return;
+      if (result.ok) {
+        _addController.clear();
+        setState(() => _addError = null);
+        await _load();
+        _toast('Added ${result.extension_?.name ?? 'extension'}');
+      } else {
+        setState(
+          () => _addError = _extensionErrorMessage(
+            result.errorCode,
+            result.errorMessage,
+            result.extension_,
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _addError = 'Could not add extension: $error');
+      }
+    } finally {
+      if (mounted) setState(() => _addingExtension = false);
+    }
+  }
+
+  Future<void> _setExtensionEnabled(
     api.ExtensionDto extension,
     bool enabled,
+  ) async {
+    if (_busyExtensions.contains(extension.id)) return;
+    setState(() => _busyExtensions.add(extension.id));
+    try {
+      final result = await widget.repository.setExtensionEnabled(
+        extension.id,
+        enabled: enabled,
+      );
+      await _load();
+      if (result.ok) {
+        _toast('${extension.name} ${enabled ? 'enabled' : 'disabled'}');
+      } else {
+        _toast(_extensionErrorMessage(result.errorCode, result.errorMessage));
+      }
+    } catch (error) {
+      _toast('Could not update extension: $error');
+    } finally {
+      if (mounted) setState(() => _busyExtensions.remove(extension.id));
+    }
+  }
+
+  Future<void> _setExtensionSelected(
+    api.ExtensionDto extension,
     bool selected,
   ) async {
-    if (_changingExtension) return;
-    setState(() => _changingExtension = true);
+    if (_busyExtensions.contains(extension.id)) return;
+    setState(() => _busyExtensions.add(extension.id));
     try {
-      await widget.repository.setExtension(
-        extension,
-        enabled: enabled,
+      final result = await widget.repository.setExtensionSelected(
+        extension.id,
         selected: selected,
       );
       await _load();
-    } catch (error) {
-      final context = _navigator.currentContext;
-      if (context != null && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not update extension: $error')),
+      if (!result.ok) {
+        _toast(
+          _extensionErrorMessage(
+            result.errorCode,
+            result.errorMessage,
+            extension,
+          ),
         );
       }
+    } catch (error) {
+      _toast('Could not update selection: $error');
     } finally {
-      if (mounted) setState(() => _changingExtension = false);
+      if (mounted) setState(() => _busyExtensions.remove(extension.id));
+    }
+  }
+
+  void _toggleSelection(api.ExtensionDto extension) {
+    if (_busyExtensions.contains(extension.id)) return;
+    if (!extension.enabled) {
+      _toast('Enable this extension to search it');
+      return;
+    }
+    if (extension.missingRequires.isNotEmpty) {
+      _toast(
+        'Missing required extensions: ${extension.missingRequires.join(', ')}',
+      );
+      return;
+    }
+    _setExtensionSelected(extension, !extension.selected);
+  }
+
+  Future<void> _confirmRemove(api.ExtensionDto extension) async {
+    final context = _navigator.currentContext;
+    if (context == null || !context.mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Remove ${extension.name}?'),
+        content: const Text(
+          'This removes the extension, its cache, and its saved settings from OpenStream.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _busyExtensions.add(extension.id);
+      if (_managed == extension.id) _managed = null;
+    });
+    try {
+      final result = await widget.repository.removeExtension(extension.id);
+      await _load();
+      if (result.ok) {
+        _toast('Removed ${extension.name}');
+      } else {
+        _toast(_extensionErrorMessage(result.errorCode, result.errorMessage));
+      }
+    } catch (error) {
+      _toast('Could not remove extension: $error');
+    } finally {
+      if (mounted) setState(() => _busyExtensions.remove(extension.id));
+    }
+  }
+
+  Future<void> _applyUpdates(List<String> ids) async {
+    if (ids.isEmpty) return;
+    setState(() => _busyExtensions.addAll(ids));
+    try {
+      final results = await widget.repository.updateExtensions(ids);
+      await _load();
+      final failed = results.where((result) => !result.ok).toList();
+      if (failed.isEmpty) {
+        final updated = results
+            .map((result) => result.extension_?.version)
+            .whereType<String>()
+            .firstOrNull;
+        _toast(
+          results.length == 1 && updated != null
+              ? 'Updated extension to $updated'
+              : 'Updated ${results.length} extensions',
+        );
+      } else {
+        final first = failed.first;
+        _toast(
+          'Update failed for ${first.id}: ${_extensionErrorMessage(first.errorCode, first.errorMessage)}',
+        );
+      }
+    } catch (error) {
+      _toast('Update failed: $error');
+    } finally {
+      if (mounted) setState(() => _busyExtensions.removeAll(ids));
+    }
+  }
+
+  Future<void> _updateExtension(api.ExtensionDto extension) async {
+    if (extension.kind != 'recipe' || extension.updateAvailable == null) return;
+    final context = _navigator.currentContext;
+    if (context == null || !context.mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Update ${extension.name}?'),
+        content: Text(
+          'Version ${extension.updateAvailable} will be installed from its update URL.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _applyUpdates([extension.id]);
+  }
+
+  Future<void> _checkExtensionUpdates() async {
+    if (_checkingExtensions) return;
+    setState(() => _checkingExtensions = true);
+    List<api.UpdateInfoDto> updates;
+    try {
+      updates = await widget.repository.checkExtensionUpdates();
+    } catch (error) {
+      _toast('Update check failed: $error');
+      return;
+    } finally {
+      if (mounted) setState(() => _checkingExtensions = false);
+    }
+    if (!mounted) return;
+    if (updates.isEmpty) {
+      _toast('All extensions are up to date');
+      return;
+    }
+    final names = {for (final item in _extensions) item.id: item.name};
+    final context = _navigator.currentContext;
+    if (context == null || !context.mounted) return;
+    final apply = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Update extensions?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final update in updates)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(names[update.id] ?? update.id),
+                subtitle: Text(
+                  '${update.currentVersion} → ${update.newVersion}',
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+    if (apply == true) {
+      await _applyUpdates(updates.map((update) => update.id).toList());
     }
   }
 
@@ -661,96 +950,277 @@ class _OpenStreamAppState extends State<OpenStreamApp> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Extensions',
-              style: Theme.of(context).textTheme.titleLarge,
+            padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Extensions',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Check for extension updates',
+                  onPressed: _checkingExtensions || _addingExtension
+                      ? null
+                      : _checkExtensionUpdates,
+                  icon: _checkingExtensions
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: TextField(
+              controller: _addController,
+              enabled: !_addingExtension,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                hintText: 'Add extension by URL',
+                errorText: _addError,
+                prefixIcon: const Icon(Icons.link),
+                suffixIcon: _addingExtension
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton(
+                        tooltip: 'Add extension',
+                        onPressed: _addExtension,
+                        icon: const Icon(Icons.send),
+                      ),
+              ),
+              onSubmitted: (_) => _addExtension(),
             ),
           ),
           Divider(height: 1, color: colors.line),
           Expanded(
-            child: _extensions.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Text(
-                        'No extensions installed yet.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: _extensions.length,
-                    itemBuilder: (context, index) {
-                      final item = _extensions[index];
-                      return ListTile(
-                        leading: CircleAvatar(
-                          child: Text(
-                            item.name.isEmpty
-                                ? '?'
-                                : item.name[0].toUpperCase(),
+            child: RefreshIndicator(
+              onRefresh: _checkExtensionUpdates,
+              child: _extensions.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 120),
+                        Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Text(
+                              'No extensions installed yet.',
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                         ),
-                        title: Text(item.name),
-                        subtitle: Text(
-                          '${item.version} · ${!item.enabled
-                              ? 'Disabled'
-                              : item.selected
-                              ? 'Selected for search'
-                              : 'Not selected'}',
-                        ),
-                        trailing: IconButton(
-                          tooltip: 'Manage ${item.name}',
-                          onPressed: _changingExtension
+                      ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: _extensions.length,
+                      itemBuilder: (context, index) {
+                        final item = _extensions[index];
+                        final busy = _busyExtensions.contains(item.id);
+                        final missing = item.missingRequires;
+                        final state = !item.enabled
+                            ? 'Disabled'
+                            : item.selected
+                            ? 'Selected for search'
+                            : 'Not selected';
+                        final kind = item.kind == 'builtin'
+                            ? 'Built-in'
+                            : 'Added';
+                        final monogram =
+                            item.monogram ??
+                            (item.name.isEmpty
+                                ? '?'
+                                : item.name[0].toUpperCase());
+                        return ListTile(
+                          key: ValueKey('extension-${item.id}'),
+                          leading: CircleAvatar(child: Text(monogram)),
+                          title: Text(item.name),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${item.version} · $state'),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  missing.isEmpty
+                                      ? kind
+                                      : '$kind · Missing: ${missing.join(', ')}',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: missing.isEmpty
+                                            ? colors.secondary
+                                            : Theme.of(context)
+                                                  .colorScheme
+                                                  .error,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (busy)
+                                const Padding(
+                                  padding: EdgeInsets.only(right: 6),
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                ),
+                              if (item.updateAvailable != null)
+                                Tooltip(
+                                  message:
+                                      'Update available: ${item.updateAvailable}',
+                                  child: Icon(
+                                    Icons.fiber_manual_record,
+                                    size: 10,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
+                                ),
+                              if (item.enabled &&
+                                  item.selected &&
+                                  missing.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 4),
+                                  child: Icon(
+                                    Icons.check,
+                                    size: 18,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
+                                ),
+                              IconButton(
+                                tooltip: 'Manage ${item.name}',
+                                onPressed: busy
+                                    ? null
+                                    : () => setState(() => _managed = item.id),
+                                icon: const Icon(Icons.more_vert),
+                              ),
+                            ],
+                          ),
+                          selected:
+                              _managed == item.id ||
+                              (item.enabled && item.selected),
+                          onTap: busy
+                              ? null
+                              : () {
+                                  if (_managed != null) {
+                                    setState(
+                                      () => _managed = _managed == item.id
+                                          ? null
+                                          : item.id,
+                                    );
+                                  } else {
+                                    _toggleSelection(item);
+                                  }
+                                },
+                          onLongPress: busy
                               ? null
                               : () => setState(() => _managed = item.id),
-                          icon: const Icon(Icons.more_vert),
-                        ),
-                        selected: _managed == item.id || item.selected,
-                        onTap: _changingExtension
-                            ? null
-                            : () {
-                                if (_managed != null) {
-                                  setState(
-                                    () => _managed = _managed == item.id
-                                        ? null
-                                        : item.id,
-                                  );
-                                } else if (item.enabled) {
-                                  _changeExtension(item, true, !item.selected);
-                                }
-                              },
-                        onLongPress: _changingExtension
-                            ? null
-                            : () => setState(() => _managed = item.id),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
+            ),
           ),
           if (_managed != null)
             for (final item in _extensions.where((e) => e.id == _managed))
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: colors.line)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: TextButton(
-                        onPressed: _changingExtension
-                            ? null
-                            : () {
-                                _changeExtension(
-                                  item,
-                                  !item.enabled,
-                                  !item.enabled,
-                                );
-                                setState(() => _managed = null);
-                              },
-                        child: Text(item.enabled ? 'Disable' : 'Enable'),
+                    if (item.missingRequires.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          'Missing required extensions: ${item.missingRequires.join(', ')}',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => setState(() => _managed = null),
-                      icon: const Icon(Icons.close),
+                    if (item.kind == 'builtin')
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          'Updates with app',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceEvenly,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Tooltip(
+                          message: item.kind == 'builtin'
+                              ? 'Updates with app'
+                              : 'Update extension',
+                          child: TextButton.icon(
+                            onPressed:
+                                item.kind == 'recipe' &&
+                                    item.updateAvailable != null &&
+                                    !_busyExtensions.contains(item.id)
+                                ? () => _updateExtension(item)
+                                : null,
+                            icon: const Icon(Icons.system_update_alt, size: 18),
+                            label: Text(
+                              item.updateAvailable != null
+                                  ? 'Update ${item.updateAvailable}'
+                                  : 'Update',
+                            ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _busyExtensions.contains(item.id)
+                              ? null
+                              : () => _setExtensionEnabled(item, !item.enabled),
+                          icon: Icon(
+                            item.enabled
+                                ? Icons.pause_circle_outline
+                                : Icons.play_circle_outline,
+                            size: 18,
+                          ),
+                          label: Text(item.enabled ? 'Disable' : 'Enable'),
+                        ),
+                        if (item.kind != 'builtin')
+                          TextButton.icon(
+                            onPressed: _busyExtensions.contains(item.id)
+                                ? null
+                                : () => _confirmRemove(item),
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            label: const Text('Remove'),
+                          ),
+                        IconButton(
+                          tooltip: 'Close manage bar',
+                          onPressed: () => setState(() => _managed = null),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
                     ),
                   ],
                 ),

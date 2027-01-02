@@ -34,6 +34,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppUpdateDto dco_decode_box_autoadd_app_update_dto(dynamic raw);
 
   @protected
+  ExtensionDto dco_decode_box_autoadd_extension_dto(dynamic raw);
+
+  @protected
   MediaDto dco_decode_box_autoadd_media_dto(dynamic raw);
 
   @protected
@@ -58,10 +61,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DownloadDto dco_decode_download_dto(dynamic raw);
 
   @protected
+  ExtensionActionResultDto dco_decode_extension_action_result_dto(dynamic raw);
+
+  @protected
   ExtensionDto dco_decode_extension_dto(dynamic raw);
 
   @protected
+  ExtensionUpdateResultDto dco_decode_extension_update_result_dto(dynamic raw);
+
+  @protected
   FlowDto dco_decode_flow_dto(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
 
   @protected
   List<ChoiceDto> dco_decode_list_choice_dto(dynamic raw);
@@ -76,10 +88,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ExtensionDto> dco_decode_list_extension_dto(dynamic raw);
 
   @protected
+  List<ExtensionUpdateResultDto> dco_decode_list_extension_update_result_dto(
+    dynamic raw,
+  );
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
   List<SearchItemDto> dco_decode_list_search_item_dto(dynamic raw);
+
+  @protected
+  List<UpdateInfoDto> dco_decode_list_update_info_dto(dynamic raw);
 
   @protected
   MediaDto dco_decode_media_dto(dynamic raw);
@@ -89,6 +109,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AppUpdateDto? dco_decode_opt_box_autoadd_app_update_dto(dynamic raw);
+
+  @protected
+  ExtensionDto? dco_decode_opt_box_autoadd_extension_dto(dynamic raw);
 
   @protected
   MediaDto? dco_decode_opt_box_autoadd_media_dto(dynamic raw);
@@ -124,6 +147,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  UpdateInfoDto dco_decode_update_info_dto(dynamic raw);
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -134,6 +160,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AppUpdateDto sse_decode_box_autoadd_app_update_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ExtensionDto sse_decode_box_autoadd_extension_dto(
     SseDeserializer deserializer,
   );
 
@@ -164,10 +195,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DownloadDto sse_decode_download_dto(SseDeserializer deserializer);
 
   @protected
+  ExtensionActionResultDto sse_decode_extension_action_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ExtensionDto sse_decode_extension_dto(SseDeserializer deserializer);
 
   @protected
+  ExtensionUpdateResultDto sse_decode_extension_update_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FlowDto sse_decode_flow_dto(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
   List<ChoiceDto> sse_decode_list_choice_dto(SseDeserializer deserializer);
@@ -184,10 +228,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ExtensionUpdateResultDto> sse_decode_list_extension_update_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
   List<SearchItemDto> sse_decode_list_search_item_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<UpdateInfoDto> sse_decode_list_update_info_dto(
     SseDeserializer deserializer,
   );
 
@@ -199,6 +253,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AppUpdateDto? sse_decode_opt_box_autoadd_app_update_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ExtensionDto? sse_decode_opt_box_autoadd_extension_dto(
     SseDeserializer deserializer,
   );
 
@@ -238,6 +297,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  UpdateInfoDto sse_decode_update_info_dto(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -252,6 +314,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_app_update_dto(
     AppUpdateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_extension_dto(
+    ExtensionDto self,
     SseSerializer serializer,
   );
 
@@ -289,10 +357,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_download_dto(DownloadDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_extension_action_result_dto(
+    ExtensionActionResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_extension_dto(ExtensionDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_extension_update_result_dto(
+    ExtensionUpdateResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_flow_dto(FlowDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_choice_dto(
@@ -319,6 +402,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_extension_update_result_dto(
+    List<ExtensionUpdateResultDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -331,6 +420,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_update_info_dto(
+    List<UpdateInfoDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_media_dto(MediaDto self, SseSerializer serializer);
 
   @protected
@@ -339,6 +434,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_app_update_dto(
     AppUpdateDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_extension_dto(
+    ExtensionDto? self,
     SseSerializer serializer,
   );
 
@@ -380,6 +481,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_update_info_dto(UpdateInfoDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);

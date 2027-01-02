@@ -24,3 +24,6 @@ logs/
 .env.*
 __pycache__/
 *.pyc
+
+# Local co-development Cargo override
+/rust/.cargo/config.toml

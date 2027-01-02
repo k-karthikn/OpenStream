@@ -307,11 +307,18 @@ async fn reports_missing_dependencies() -> Result<(), Box<dyn std::error::Error>
     let mut manager = open(&dirs.paths, transport, &[], &[]);
     let info = manager.add_extension(aggregate_url).await?;
     assert_eq!(info.missing_requires, vec!["dep".to_owned()]);
+    assert!(!info.selected);
+    assert!(matches!(
+        manager.set_selected("group", true),
+        Err(ManagerError::MissingRequires(dep)) if dep == "dep"
+    ));
     manager
         .add_extension("https://recipes.invalid/dep.json")
         .await?;
     let info = manager.info("group").expect("group");
     assert!(info.missing_requires.is_empty());
+    let info = manager.set_selected("group", true)?;
+    assert!(info.selected);
     Ok(())
 }
 

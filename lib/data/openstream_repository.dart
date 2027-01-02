@@ -9,11 +9,19 @@ abstract interface class OpenStreamRepository {
   Future<api.SettingsDto> settings();
   Future<void> saveSettings(api.SettingsDto settings);
   Future<List<api.ExtensionDto>> extensions();
-  Future<void> setExtension(
-    api.ExtensionDto extension, {
+  Future<api.ExtensionActionResultDto> addExtension(String url);
+  Future<api.ExtensionActionResultDto> removeExtension(String id);
+  Future<api.ExtensionActionResultDto> setExtensionEnabled(
+    String id, {
     required bool enabled,
+  });
+  Future<api.ExtensionActionResultDto> setExtensionSelected(
+    String id, {
     required bool selected,
   });
+  Future<api.ExtensionActionResultDto> rollbackExtension(String id);
+  Future<List<api.UpdateInfoDto>> checkExtensionUpdates();
+  Future<List<api.ExtensionUpdateResultDto>> updateExtensions(List<String> ids);
   Future<api.SearchResponseDto> search(String query, int? year);
   Future<api.FlowDto> beginFlow(api.SearchItemDto item);
   Future<api.FlowDto> continueFlow(int token, String choice);
@@ -47,15 +55,31 @@ class RustOpenStreamRepository implements OpenStreamRepository {
   @override
   Future<List<api.ExtensionDto>> extensions() => api.listExtensions();
   @override
-  Future<void> setExtension(
-    api.ExtensionDto extension, {
+  Future<api.ExtensionActionResultDto> addExtension(String url) =>
+      api.addExtension(url: url);
+  @override
+  Future<api.ExtensionActionResultDto> removeExtension(String id) =>
+      api.removeExtension(id: id);
+  @override
+  Future<api.ExtensionActionResultDto> setExtensionEnabled(
+    String id, {
     required bool enabled,
+  }) => api.setExtensionEnabled(id: id, enabled: enabled);
+  @override
+  Future<api.ExtensionActionResultDto> setExtensionSelected(
+    String id, {
     required bool selected,
-  }) => api.setExtensionState(
-    id: extension.id,
-    enabled: enabled,
-    selected: selected,
-  );
+  }) => api.setExtensionSelected(id: id, selected: selected);
+  @override
+  Future<api.ExtensionActionResultDto> rollbackExtension(String id) =>
+      api.rollbackExtension(id: id);
+  @override
+  Future<List<api.UpdateInfoDto>> checkExtensionUpdates() =>
+      api.checkExtensionUpdates();
+  @override
+  Future<List<api.ExtensionUpdateResultDto>> updateExtensions(
+    List<String> ids,
+  ) => api.updateExtensions(ids: ids);
   @override
   Future<api.SearchResponseDto> search(String query, int? year) =>
       api.search(query: query, year: year, limit: 0xffffffff);

@@ -37,6 +37,8 @@ pub enum ManagerError {
     BuiltinImmutable(String),
     #[error("extension not found: {0}")]
     NotFound(String),
+    #[error("missing required extensions: {0}")]
+    MissingRequires(String),
     #[error("no update available: {0}")]
     NoUpdate(String),
     #[error("no previous version to roll back to: {0}")]
@@ -59,6 +61,7 @@ impl ManagerError {
             Self::Conflict(_) => "conflict",
             Self::BuiltinImmutable(_) => "builtin_immutable",
             Self::NotFound(_) => "not_found",
+            Self::MissingRequires(_) => "missing_requires",
             Self::NoUpdate(_) => "no_update",
             Self::NoRollback(_) => "no_rollback",
             Self::Cancelled(_) => "cancelled",
@@ -176,17 +179,7 @@ impl ExtensionManager {
             ExtensionKind::Recipe
         };
         let meta = self.store.read_meta(id);
-        let missing_requires = self
-            .runtime
-            .dependencies(id)
-            .map(|dependencies| {
-                dependencies
-                    .iter()
-                    .filter(|dependency| !self.runtime.contains(dependency))
-                    .cloned()
-                    .collect()
-            })
-            .unwrap_or_default();
+        let missing_requires = self.missing_requires(id);
         ExtensionInfo {
             id: id.clone(),
             name: manifest.name.clone(),
@@ -195,13 +188,26 @@ impl ExtensionManager {
             monogram: manifest.monogram.clone(),
             kind,
             enabled: state.enabled,
-            selected: state.enabled && state.selected,
+            selected: state.enabled && state.selected && missing_requires.is_empty(),
             source_url: meta.and_then(|meta| meta.source_url),
             update_url: self.recipe_update_url(id),
             missing_requires,
             update_available: self.update_available.get(id).cloned(),
             has_previous: kind == ExtensionKind::Recipe && self.store.has_previous(id),
         }
+    }
+
+    fn missing_requires(&self, id: &str) -> Vec<String> {
+        self.runtime
+            .dependencies(id)
+            .map(|dependencies| {
+                dependencies
+                    .iter()
+                    .filter(|dependency| !self.runtime.contains(dependency))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     fn recipe_update_url(&self, id: &str) -> Option<String> {
@@ -322,6 +328,12 @@ impl ExtensionManager {
         if !self.runtime.contains(id) {
             return Err(ManagerError::NotFound(id.to_owned()));
         }
+        if enabled && selected {
+            let missing = self.missing_requires(id);
+            if !missing.is_empty() {
+                return Err(ManagerError::MissingRequires(missing.join(", ")));
+            }
+        }
         let state = ExtensionState {
             enabled,
             selected: enabled && selected,
@@ -336,15 +348,7 @@ impl ExtensionManager {
     }
 
     pub fn set_enabled(&mut self, id: &str, enabled: bool) -> Result<ExtensionInfo, ManagerError> {
-        let selected = self
-            .runtime
-            .config
-            .extension_states
-            .get(id)
-            .copied()
-            .unwrap_or_default()
-            .selected;
-        self.set_state(id, enabled, enabled && selected)
+        self.set_state(id, enabled, enabled)
     }
 
     pub fn set_selected(
@@ -352,6 +356,15 @@ impl ExtensionManager {
         id: &str,
         selected: bool,
     ) -> Result<ExtensionInfo, ManagerError> {
+        if !self.runtime.contains(id) {
+            return Err(ManagerError::NotFound(id.to_owned()));
+        }
+        if selected {
+            let missing = self.missing_requires(id);
+            if !missing.is_empty() {
+                return Err(ManagerError::MissingRequires(missing.join(", ")));
+            }
+        }
         let state = self
             .runtime
             .config
@@ -394,6 +407,16 @@ impl ExtensionManager {
         if let Err(error) = self.register_recipe(manifest) {
             let _ = self.store.remove(&id);
             return Err(error);
+        }
+        if !self.missing_requires(&id).is_empty() {
+            self.runtime.config.extension_states.insert(
+                id.clone(),
+                ExtensionState {
+                    enabled: true,
+                    selected: false,
+                },
+            );
+            self.save_config()?;
         }
         self.info(&id).ok_or(ManagerError::NotFound(id))
     }

@@ -18,7 +18,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tap here to search'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), 'Example');
+    await tester.enterText(find.byType(EditableText).last, 'Example');
     await tester.pumpAndSettle();
     expect(find.byTooltip('Clear search'), findsOneWidget);
   });
@@ -42,7 +42,7 @@ void main() {
       }
       await tester.tap(find.text('Tap here to search'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText), 'Example');
+      await tester.enterText(find.byType(EditableText).last, 'Example');
       await tester.tap(find.text('Search').last);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListTile, 'Example'), findsOneWidget);

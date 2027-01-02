@@ -7,9 +7,9 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `flow_dto`, `to_dto`
+// These functions are ignored because they are not marked as `pub`: `build_manager`, `error_code`, `error`, `failure`, `flow_dto`, `lock_manager`, `success`, `to_dto`, `to_extension_dto`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `FlowSession`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<AppUpdateDto?> checkAppUpdate({required String feed}) =>
     RustLib.instance.api.crateApiCheckAppUpdate(feed: feed);
@@ -36,6 +36,36 @@ Future<void> setExtensionState({
   enabled: enabled,
   selected: selected,
 );
+
+Future<ExtensionActionResultDto> addExtension({required String url}) =>
+    RustLib.instance.api.crateApiAddExtension(url: url);
+
+Future<ExtensionActionResultDto> removeExtension({required String id}) =>
+    RustLib.instance.api.crateApiRemoveExtension(id: id);
+
+Future<ExtensionActionResultDto> setExtensionEnabled({
+  required String id,
+  required bool enabled,
+}) =>
+    RustLib.instance.api.crateApiSetExtensionEnabled(id: id, enabled: enabled);
+
+Future<ExtensionActionResultDto> setExtensionSelected({
+  required String id,
+  required bool selected,
+}) => RustLib.instance.api.crateApiSetExtensionSelected(
+  id: id,
+  selected: selected,
+);
+
+Future<ExtensionActionResultDto> rollbackExtension({required String id}) =>
+    RustLib.instance.api.crateApiRollbackExtension(id: id);
+
+Future<List<UpdateInfoDto>> checkExtensionUpdates() =>
+    RustLib.instance.api.crateApiCheckExtensionUpdates();
+
+Future<List<ExtensionUpdateResultDto>> updateExtensions({
+  required List<String> ids,
+}) => RustLib.instance.api.crateApiUpdateExtensions(ids: ids);
 
 Future<SettingsDto> loadSettings({required String path}) =>
     RustLib.instance.api.crateApiLoadSettings(path: path);
@@ -176,28 +206,86 @@ class DownloadDto {
           error == other.error;
 }
 
+class ExtensionActionResultDto {
+  final bool ok;
+  final String? errorCode;
+  final String? errorMessage;
+  final ExtensionDto? extension_;
+
+  const ExtensionActionResultDto({
+    required this.ok,
+    this.errorCode,
+    this.errorMessage,
+    this.extension_,
+  });
+
+  @override
+  int get hashCode =>
+      ok.hashCode ^
+      errorCode.hashCode ^
+      errorMessage.hashCode ^
+      extension_.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExtensionActionResultDto &&
+          runtimeType == other.runtimeType &&
+          ok == other.ok &&
+          errorCode == other.errorCode &&
+          errorMessage == other.errorMessage &&
+          extension_ == other.extension_;
+}
+
 class ExtensionDto {
   final String id;
   final String name;
+  final String description;
   final String version;
+  final String? monogram;
+  final String kind;
   final bool enabled;
   final bool selected;
+  final String? sourceUrl;
+  final String? updateUrl;
+  final List<String> missingRequires;
+  final String? updateAvailable;
+  final bool hasPrevious;
+  final String status;
 
   const ExtensionDto({
     required this.id,
     required this.name,
+    required this.description,
     required this.version,
+    this.monogram,
+    required this.kind,
     required this.enabled,
     required this.selected,
+    this.sourceUrl,
+    this.updateUrl,
+    required this.missingRequires,
+    this.updateAvailable,
+    required this.hasPrevious,
+    required this.status,
   });
 
   @override
   int get hashCode =>
       id.hashCode ^
       name.hashCode ^
+      description.hashCode ^
       version.hashCode ^
+      monogram.hashCode ^
+      kind.hashCode ^
       enabled.hashCode ^
-      selected.hashCode;
+      selected.hashCode ^
+      sourceUrl.hashCode ^
+      updateUrl.hashCode ^
+      missingRequires.hashCode ^
+      updateAvailable.hashCode ^
+      hasPrevious.hashCode ^
+      status.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -206,9 +294,53 @@ class ExtensionDto {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name &&
+          description == other.description &&
           version == other.version &&
+          monogram == other.monogram &&
+          kind == other.kind &&
           enabled == other.enabled &&
-          selected == other.selected;
+          selected == other.selected &&
+          sourceUrl == other.sourceUrl &&
+          updateUrl == other.updateUrl &&
+          missingRequires == other.missingRequires &&
+          updateAvailable == other.updateAvailable &&
+          hasPrevious == other.hasPrevious &&
+          status == other.status;
+}
+
+class ExtensionUpdateResultDto {
+  final String id;
+  final bool ok;
+  final String? errorCode;
+  final String? errorMessage;
+  final ExtensionDto? extension_;
+
+  const ExtensionUpdateResultDto({
+    required this.id,
+    required this.ok,
+    this.errorCode,
+    this.errorMessage,
+    this.extension_,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      ok.hashCode ^
+      errorCode.hashCode ^
+      errorMessage.hashCode ^
+      extension_.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExtensionUpdateResultDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          ok == other.ok &&
+          errorCode == other.errorCode &&
+          errorMessage == other.errorMessage &&
+          extension_ == other.extension_;
 }
 
 class FlowDto {
@@ -348,4 +480,29 @@ class SettingsDto {
           theme == other.theme &&
           accent == other.accent &&
           searchLimit == other.searchLimit;
+}
+
+class UpdateInfoDto {
+  final String id;
+  final String currentVersion;
+  final String newVersion;
+
+  const UpdateInfoDto({
+    required this.id,
+    required this.currentVersion,
+    required this.newVersion,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ currentVersion.hashCode ^ newVersion.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UpdateInfoDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          currentVersion == other.currentVersion &&
+          newVersion == other.newVersion;
 }

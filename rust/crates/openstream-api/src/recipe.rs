@@ -126,6 +126,7 @@ pub enum RecipeCondition {
     Equals { input: String, value: Value },
     Contains { input: String, value: Value },
     Regex { input: String, pattern: String },
+    CountGreater { input: String, value: usize },
     All { conditions: Vec<RecipeCondition> },
     Any { conditions: Vec<RecipeCondition> },
     Not { condition: Box<RecipeCondition> },
@@ -249,6 +250,8 @@ pub enum RecipeStep {
     Choices {
         input: String,
         label: String,
+        #[serde(default)]
+        title: Option<String>,
     },
     EmitMedia {
         input: String,
@@ -339,6 +342,14 @@ pub enum RecipeStep {
         input: String,
         #[serde(default)]
         index: usize,
+        output: String,
+    },
+    Spread {
+        input: String,
+    },
+    Pluck {
+        input: String,
+        field: String,
         output: String,
     },
     Fail {

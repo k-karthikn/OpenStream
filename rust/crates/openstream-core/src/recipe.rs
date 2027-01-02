@@ -342,6 +342,43 @@ async fn run_steps(
                     .collect();
                 values.insert(output.clone(), Value::Array(list));
             }
+            RecipeStep::Spread { input } => {
+                let value = values::get(values, input)?.clone();
+                match value {
+                    Value::Object(map) => {
+                        for (key, value) in map {
+                            if key != "values" && key != "steps" {
+                                values.insert(key, value);
+                            }
+                        }
+                    }
+                    Value::Array(list) => {
+                        if let Some(Value::Object(map)) = list.first() {
+                            for (key, value) in map {
+                                if key != "values" && key != "steps" {
+                                    values.insert(key.clone(), value.clone());
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            RecipeStep::Pluck {
+                input,
+                field,
+                output,
+            } => {
+                let list = values::items(values::get(values, input)?)
+                    .into_iter()
+                    .map(|item| match &item {
+                        Value::Object(map) => map.get(field).cloned().unwrap_or(Value::Null),
+                        _ if field.is_empty() => item,
+                        _ => Value::Null,
+                    })
+                    .collect();
+                values.insert(output.clone(), Value::Array(list));
+            }
             RecipeStep::Fail { message } => {
                 return Err(ExtError::Scrape(message.clone()));
             }
@@ -471,7 +508,11 @@ async fn run_steps(
                 let request: MediaRequest = serde_json::from_value(value).map_err(invalid)?;
                 result.flow = Some(FlowOutcome::Ready { request });
             }
-            RecipeStep::Choices { input, label } => {
+            RecipeStep::Choices {
+                input,
+                label,
+                title,
+            } => {
                 let entries = values::items(values::get(values, input)?);
                 let options = entries
                     .iter()
@@ -492,7 +533,7 @@ async fn run_steps(
                 remaining.extend_from_slice(tail);
                 result.flow = Some(FlowOutcome::Choice {
                     prompt: ChoicePrompt {
-                        title: label.clone(),
+                        title: title.clone().unwrap_or_else(|| label.clone()),
                         options,
                     },
                     continuation: json!({
@@ -674,6 +715,15 @@ fn condition_holds(
             "regex",
             &Value::String(pattern.clone()),
         ),
+        RecipeCondition::CountGreater { input, value } => {
+            let count = match values::get(values, input)? {
+                Value::Array(list) => list.len(),
+                Value::Object(map) => map.len(),
+                Value::String(text) => text.chars().count(),
+                _ => 0,
+            };
+            Ok(count > *value)
+        }
         RecipeCondition::All { conditions } => {
             for condition in conditions {
                 if !condition_holds(condition, values)? {

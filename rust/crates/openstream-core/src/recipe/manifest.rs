@@ -546,7 +546,7 @@ fn validate_step(
             }
         }
         RecipeStep::EmitResults { input } => validate_value_name(input)?,
-        RecipeStep::Choices { input, label } => {
+        RecipeStep::Choices { input, label, .. } => {
             validate_value_name(input)?;
             if label.trim().is_empty() {
                 return Err(ManifestCompatibilityError::InvalidField(
@@ -585,6 +585,16 @@ fn validate_step(
         RecipeStep::Slice { input, output, .. } | RecipeStep::Take { input, output, .. } => {
             validate_value_name(input)?;
             validate_value_name(output)?;
+        }
+        RecipeStep::Spread { input } => validate_value_name(input)?,
+        RecipeStep::Pluck {
+            input,
+            field,
+            output,
+        } => {
+            validate_value_name(input)?;
+            validate_value_name(output)?;
+            validate_field_name(field)?;
         }
         RecipeStep::Fail { message } => {
             if message.trim().is_empty() || message.len() > 512 {
@@ -697,6 +707,7 @@ fn validate_condition(
         RecipeCondition::Equals { input, .. } | RecipeCondition::Contains { input, .. } => {
             validate_value_name(input)
         }
+        RecipeCondition::CountGreater { input, .. } => validate_value_name(input),
         RecipeCondition::Regex { input, pattern } => {
             validate_value_name(input)?;
             if pattern.len() > MAX_REGEX_LENGTH {

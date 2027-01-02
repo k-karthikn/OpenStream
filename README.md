@@ -18,10 +18,11 @@ repository (or in a recipe URL the user adds).
 
 ## Status
 
-Implementation is in progress. The Rust foundation and Flutter shell are being integrated. See the
-progress checklist in [docs/migration-plan.md](docs/migration-plan.md).
-The current app shell starts with an empty extension registry. See
-[building](docs/building.md) for setup and verification.
+OpenStream `0.1.0` core, bridge, Flutter UI, and embedded default recipe bundle are
+implemented and verified offline. Fresh installs seed the default recipes from
+`openstream-extensions-bundle` (`RE-8`). See the progress checklist in
+[docs/migration-plan.md](docs/migration-plan.md), [docs/releases.md](docs/releases.md), and
+[docs/building.md](docs/building.md) for build and verification instructions.
 
 ## Docs
 

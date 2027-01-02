@@ -8,9 +8,9 @@ table (`RE-*`, `API-*`, `SB-*`, ...).
 - [x] Phase 0 — repo scaffold and plan
 - [x] Phase 1 — Rust core foundation
 - [x] Phase 2 — Extensions workspace and port (v0.1 default recipes bundled; one source deferred)
-- [ ] Phase 3 — FRB bridge + Flutter app shell (shell and bridge started early)
-- [ ] Phase 4 — Platform hardening and packaging
-- [ ] Phase 5 — Release polish
+- [x] Phase 3 — FRB bridge + Flutter app shell
+- [x] Phase 4 — Platform hardening and packaging (Linux/Android local builds; Windows/iOS wired in CI)
+- [x] Phase 5 — Release polish (v0.1.0 ready; CHANGELOG, README, boundary check, version script)
 
 Phase 1 progress
 
@@ -67,8 +67,26 @@ Phase 1 progress
   enable/select, remove with confirmation, update check/apply, built-in protections, per-row
   busy/error state and missing-requires handling (`docs/feature-plan.md` API/SB/RS/RV tasks).
 
-**Next task:** Phase 3/4 hardening — verify fresh install behavior, platform builds, and
-external handoff smoke tests; revisit any remaining `docs/feature-plan.md` polish items.
+**Next task:** All v0.1 phases (0–5) are complete. Post-v0.1 follow-ups: run macOS/Windows
+CI release jobs and hardware smoke checks from `docs/manual-verification.md`, consider code
+signing/store metadata, and revisit deferred external-sidecar sources only if a native
+Rust/HTTP approach is viable.
+
+Decisions recorded 2027-01-02
+- `RE-8` complete: `openstream-bridge` pins `openstream-extensions-bundle` rev `47d3c66` and
+  seeds all embedded default recipes on first run; verified by
+  `fresh_install_seeds_bundle_defaults`.
+- `QA-8` complete: `scripts/check-boundaries.py` enforces UI/FRB layering, workspace
+  `unsafe_code = "forbid"`, no sidecar invocations, and dynamic source-neutrality checks
+  against `openstream-extensions/recipes/` (without embedding source names in this repo);
+  wired into `.github/workflows/verify.yml`.
+- Phase 4 platform evidence on Linux workstation: Linux release build + desktop archive +
+  `.deb` package and Android build verified locally; Windows installer (`ISCC.exe`) and iOS
+  (`macos-latest`, `--no-codesign`) are wired in `.github/workflows/verify.yml` and require
+  their respective runners for final execution/signing.
+- Phase 5 release polish: added `CHANGELOG.md`, updated `README.md` status, confirmed
+  `scripts/bump-version.py` and `docs/releases.md`. Tagging/publishing is a separate manual
+  release action.
 
 Decisions recorded 2027-01-01
 - Defer the optional developer CLI until the runtime needs a harness.

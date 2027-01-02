@@ -1,13 +1,19 @@
 # OpenStream UI and extension-engine feature plan
 
-Status: **proposal for review**. Date: 2027-01-01. This file breaks the agreed UX ideas and
+Status: **v0.1 implemented**. Date: 2027-01-02. This file breaks the agreed UX ideas and
 the extension engine (manifest/recipe + compiled built-ins) into small implementable tasks
 and maps them onto the migration phases. Design tokens are in
 [design-system.md](design-system.md); layout/interaction details are in
 [ux-spec.md](ux-spec.md); the backend/extension architecture is in
 [architecture.md](architecture.md) and [migration-plan.md](migration-plan.md).
 
-Do not start coding until the plan is reviewed.
+See [migration-plan.md](migration-plan.md) for the live phase checklist and
+[manual-verification.md](manual-verification.md) for platform smoke checks. Core engine tasks
+(`RE-1..10`), bridge/repository contracts (`API-1..9`), main shell/sidebar/search/results/resolve
+flows (`SH-*`, `SB-*`, `MN-*`, `SO-*`, `RS-*`, `RV-*`, `UP-*`), contrast/responsive/widget
+tests (`QA-1..2`, `QA-4..5`), and boundary CI (`QA-8`) are implemented. Golden screenshot
+baselines (`QA-3`), profile-mode frame timing (`QA-6`), and physical-device smoke runs on
+Android/iOS/Windows (`QA-7`) are deferred to post-v0.1 hardware/CI runs.
 
 ## 1. How to use this plan
 

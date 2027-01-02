@@ -70,10 +70,15 @@ impl Extension for RecipeExtension {
 #[async_trait]
 impl SearchProvider for RecipeExtension {
     fn capabilities(&self) -> SearchCapabilities {
+        let capabilities = &self.recipe.capabilities;
         SearchCapabilities {
-            supports: !self.recipe.search.is_empty(),
-            year_mode: YearMode::None,
-            aggregate: !self.recipe.requires.is_empty(),
+            supports: capabilities
+                .supports
+                .unwrap_or(!self.recipe.search.is_empty()),
+            year_mode: capabilities.year_mode.unwrap_or(YearMode::None),
+            aggregate: capabilities
+                .aggregate
+                .unwrap_or(!self.recipe.requires.is_empty()),
         }
     }
 

@@ -13,7 +13,10 @@ mod crawl;
 mod manifest;
 mod provider;
 
-pub use manifest::{ManifestCompatibilityError, load_manifest, validate_compatibility};
+pub use manifest::{
+    ManifestCompatibilityError, host_matches, load_manifest, valid_host, validate_compatibility,
+    validate_manifest,
+};
 pub use provider::RecipeExtension;
 
 /// Document access is supplied by the caller, allowing offline fixture execution.

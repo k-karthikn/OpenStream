@@ -222,6 +222,43 @@ async fn nested_settings_paths_and_dynamic_templates() -> Result<(), Box<dyn std
     Ok(())
 }
 
+#[tokio::test]
+async fn templated_regex_filter_renders_at_runtime() -> Result<(), Box<dyn std::error::Error>> {
+    let steps = steps(json!([
+        {"op": "set", "value": [
+            {"title": "Avatar (2009)"},
+            {"title": "Avatar (2022)"},
+            {"title": "Avatar (20090)"}
+        ], "output": "rows"},
+        {"op": "filter", "input": "rows", "field": "title", "predicate": "regex",
+         "value": "(?:^|[^0-9]){year}(?:[^0-9]|$)", "output": "matched"},
+        {"op": "choices", "input": "matched", "label": "title"}
+    ]))?;
+    let values = BTreeMap::from([("year".into(), json!(2009))]);
+    let output = execute(&steps, values, &Fixture).await?;
+    let Some(FlowOutcome::Choice { prompt, .. }) = output.flow else {
+        return Err("missing choice".into());
+    };
+    assert_eq!(prompt.options.len(), 1);
+    assert_eq!(prompt.options[0].label, "Avatar (2009)");
+    Ok(())
+}
+
+#[test]
+fn dynamic_regex_invalid_template_is_rejected() -> Result<(), Box<dyn std::error::Error>> {
+    let manifest: RecipeManifest = serde_json::from_str(
+        r#"{
+      "schemaVersion":1,"apiVersion":"^1.0","minAppVersion":"0.1.0",
+      "id":"fixture","name":"Fixture","version":"1.0.0","description":"Fixture",
+      "permissions":{"hosts":["example.invalid"]},
+      "search":[{"op":"filter","input":"rows","field":"title","predicate":"regex",
+        "value":"(?:^|[^0-9]){bad-name!}(?:[^0-9]|$)","output":"matched"}]
+    }"#,
+    )?;
+    assert!(openstream_core::recipe::validate_manifest(&manifest).is_err());
+    Ok(())
+}
+
 #[test]
 fn object_setting_is_validated() -> Result<(), Box<dyn std::error::Error>> {
     let manifest: RecipeManifest = serde_json::from_str(

@@ -554,15 +554,7 @@ fn validate_step(
             if predicate == "regex"
                 && let Some(pattern) = value.as_str()
             {
-                if pattern.len() > MAX_REGEX_LENGTH {
-                    return Err(ManifestCompatibilityError::Limit {
-                        field: "filter.value",
-                        value: pattern.len(),
-                        limit: MAX_REGEX_LENGTH,
-                    });
-                }
-                Regex::new(pattern)
-                    .map_err(|_| ManifestCompatibilityError::InvalidRegex(pattern.to_owned()))?;
+                validate_filter_regex(pattern)?;
             }
         }
         RecipeStep::Sort {
@@ -853,6 +845,35 @@ fn validate_template(template: &str) -> Result<(), ManifestCompatibilityError> {
         ));
     }
     Ok(())
+}
+
+fn validate_filter_regex(pattern: &str) -> Result<(), ManifestCompatibilityError> {
+    if pattern.len() > MAX_REGEX_LENGTH {
+        return Err(ManifestCompatibilityError::Limit {
+            field: "filter.value",
+            value: pattern.len(),
+            limit: MAX_REGEX_LENGTH,
+        });
+    }
+    if Regex::new(pattern).is_ok() {
+        return Ok(());
+    }
+    // Templated patterns are rendered from values before matching.
+    validate_template(pattern)?;
+    let mut sampled = String::with_capacity(pattern.len());
+    let mut rest = pattern;
+    while let Some((before, after)) = rest.split_once('{') {
+        sampled.push_str(before);
+        let Some((_, tail)) = after.split_once('}') else {
+            return Err(ManifestCompatibilityError::InvalidRegex(pattern.to_owned()));
+        };
+        sampled.push('x');
+        rest = tail;
+    }
+    sampled.push_str(rest);
+    Regex::new(&sampled)
+        .map(|_| ())
+        .map_err(|_| ManifestCompatibilityError::InvalidRegex(pattern.to_owned()))
 }
 
 fn validate_selector(selector: &str) -> Result<(), ManifestCompatibilityError> {

@@ -1,7 +1,7 @@
 //! HTTPS transport with per-recipe host allowlists and response limits.
 
 use crate::{
-    api::{ExtError, ExtResult, recipe::RecipeManifest},
+    api::{ExtError, ExtResult, Page, recipe::RecipeManifest},
     recipe::{Documents, host_matches},
 };
 use async_trait::async_trait;
@@ -17,6 +17,7 @@ pub const MAX_REDIRECTS: u8 = 5;
 pub struct RawResponse {
     pub status: u16,
     pub location: Option<String>,
+    pub content_type: Option<String>,
     pub body: Vec<u8>,
 }
 
@@ -75,6 +76,59 @@ impl HttpsClient {
     }
 
     pub async fn get_text(&self, start: &str) -> ExtResult<String> {
+        let (_, content_type, body) = self.get_following(start).await?;
+        if content_type
+            .as_deref()
+            .is_some_and(|value| value.to_ascii_lowercase().starts_with("video/"))
+        {
+            return Err(ExtError::Http("expected a text document".into()));
+        }
+        String::from_utf8(body).map_err(|_| ExtError::Http("response is not valid UTF-8".into()))
+    }
+
+    pub async fn get_page(&self, start: &str) -> ExtResult<Page> {
+        let (url, content_type, body) = self.get_following(start).await?;
+        let media_type = content_type
+            .as_deref()
+            .and_then(|value| value.split(';').next())
+            .map(|value| value.trim().to_ascii_lowercase());
+        let path = url.path().to_ascii_lowercase();
+        let is_hls = media_type
+            .as_deref()
+            .is_some_and(|value| value.contains("mpegurl"))
+            || path.ends_with(".m3u8");
+        let is_media = !is_hls
+            && media_type.as_deref().is_some_and(|value| {
+                value.starts_with("video/")
+                    || matches!(
+                        value,
+                        "application/octet-stream"
+                            | "application/mp4"
+                            | "application/vnd.apple.mpegurl"
+                            | "application/x-mpegurl"
+                    )
+            })
+            || (!is_hls
+                && !media_type.as_deref().is_some_and(|value| {
+                    matches!(value, "text/html" | "application/xhtml+xml" | "text/plain")
+                })
+                && path.ends_with(".mp4"));
+        let body = if is_media {
+            String::new()
+        } else {
+            String::from_utf8_lossy(&body).into_owned()
+        };
+        Ok(Page {
+            url: url.to_string(),
+            body,
+            media_type,
+            disposition: None,
+            is_media,
+            is_hls,
+        })
+    }
+
+    async fn get_following(&self, start: &str) -> ExtResult<(Url, Option<String>, Vec<u8>)> {
         let mut url = allowed_url(start, self.hosts.as_ref().map(|hosts| hosts.as_slice()))?;
         let mut redirects = 0_u8;
         loop {
@@ -93,10 +147,7 @@ impl HttpsClient {
                 return Err(ExtError::ResponseTooLarge(self.policy.max_bytes));
             }
             match response.status {
-                200..=299 => {
-                    return String::from_utf8(response.body)
-                        .map_err(|_| ExtError::Http("response is not valid UTF-8".into()));
-                }
+                200..=299 => return Ok((url, response.content_type, response.body)),
                 301 | 302 | 303 | 307 | 308 => {
                     let location = response
                         .location
@@ -177,10 +228,16 @@ impl HttpTransport for ReqwestTransport {
             .get(reqwest::header::LOCATION)
             .and_then(|value| value.to_str().ok())
             .map(str::to_owned);
+        let content_type = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
         if matches!(status, 301 | 302 | 303 | 307 | 308) {
             return Ok(RawResponse {
                 status,
                 location,
+                content_type: None,
                 body: Vec::new(),
             });
         }
@@ -199,6 +256,7 @@ impl HttpTransport for ReqwestTransport {
         Ok(RawResponse {
             status,
             location,
+            content_type,
             body,
         })
     }
@@ -221,6 +279,10 @@ impl RecipeHttp {
 impl Documents for RecipeHttp {
     async fn fetch(&self, url: &str) -> ExtResult<String> {
         self.client.get_text(url).await
+    }
+
+    async fn fetch_page(&self, url: &str) -> ExtResult<Page> {
+        self.client.get_page(url).await
     }
 }
 
@@ -298,6 +360,7 @@ mod tests {
                 .map(|(status, location, body)| RawResponse {
                     status: *status,
                     location: location.clone(),
+                    content_type: None,
                     body: body.clone(),
                 })
                 .ok_or_else(|| ExtError::Http(format!("No mock route for {url}")))

@@ -853,6 +853,7 @@ mod tests {
             Ok(RawResponse {
                 status,
                 location,
+                content_type: None,
                 body,
             })
         }

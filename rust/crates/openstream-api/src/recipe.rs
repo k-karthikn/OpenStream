@@ -93,6 +93,63 @@ pub enum Setting {
 }
 
 /// Steps refer to named values produced by earlier steps.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NormalizeMode {
+    #[default]
+    Whitespace,
+    Words,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EncodeMode {
+    #[default]
+    QueryPlus,
+    QueryComponent,
+    PathSegment,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DecodeStyle {
+    #[default]
+    JsonString,
+}
+
+/// Generic conditions used by `if` steps.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum RecipeCondition {
+    Truthy { input: String },
+    Empty { input: String },
+    Equals { input: String, value: Value },
+    Contains { input: String, value: Value },
+    Regex { input: String, pattern: String },
+    All { conditions: Vec<RecipeCondition> },
+    Any { conditions: Vec<RecipeCondition> },
+    Not { condition: Box<RecipeCondition> },
+}
+
+/// Structured extraction of one field from an HTML element.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FieldSpec {
+    /// CSS selector relative to the record element; empty selects the element itself.
+    #[serde(default)]
+    pub selector: String,
+    #[serde(default)]
+    pub attribute: Option<String>,
+    /// Descendant selectors whose elements are removed before reading text.
+    #[serde(default)]
+    pub exclude: Vec<String>,
+    /// Optional regex applied to the extracted text; group 1 (or the whole match) is kept.
+    #[serde(default)]
+    pub pattern: Option<String>,
+    #[serde(default)]
+    pub group: Option<u32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum RecipeStep {
@@ -111,6 +168,8 @@ pub enum RecipeStep {
     Validate {
         input: String,
         rule: InputRule,
+        #[serde(default)]
+        message: Option<String>,
     },
     Fetch {
         input: String,
@@ -124,6 +183,15 @@ pub enum RecipeStep {
         next_selector: Option<String>,
         max_pages: u32,
         max_items: u32,
+        /// Name of a value holding the query to smart-match entry titles.
+        #[serde(default)]
+        query: Option<String>,
+        /// Name of a value holding titles to drop.
+        #[serde(default)]
+        junk: Option<String>,
+        /// Matching mode: `smart` (default) or `strict`.
+        #[serde(default)]
+        mode: Option<String>,
         output: String,
     },
     Select {
@@ -144,6 +212,8 @@ pub enum RecipeStep {
     },
     Filter {
         input: String,
+        #[serde(default)]
+        field: Option<String>,
         predicate: String,
         value: Value,
         output: String,
@@ -184,6 +254,116 @@ pub enum RecipeStep {
         input: String,
         kind: MediaKind,
     },
+    Normalize {
+        input: String,
+        #[serde(default)]
+        mode: NormalizeMode,
+        output: String,
+    },
+    Encode {
+        input: String,
+        #[serde(default)]
+        mode: EncodeMode,
+        output: String,
+    },
+    DecodeEscapes {
+        input: String,
+        #[serde(default)]
+        style: DecodeStyle,
+        output: String,
+    },
+    Set {
+        value: Value,
+        output: String,
+    },
+    If {
+        condition: RecipeCondition,
+        then_steps: Vec<RecipeStep>,
+        #[serde(default)]
+        else_steps: Vec<RecipeStep>,
+    },
+    SelectRecords {
+        input: String,
+        #[serde(default)]
+        group_selector: Option<String>,
+        #[serde(default)]
+        group_fields: BTreeMap<String, FieldSpec>,
+        #[serde(default)]
+        item_selector: Option<String>,
+        #[serde(default)]
+        fields: BTreeMap<String, FieldSpec>,
+        output: String,
+    },
+    Map {
+        input: String,
+        fields: BTreeMap<String, String>,
+        output: String,
+    },
+    Flatten {
+        input: String,
+        output: String,
+    },
+    ParseNumber {
+        input: String,
+        #[serde(default)]
+        field: Option<String>,
+        #[serde(default)]
+        strip: Option<String>,
+        #[serde(default)]
+        default: Option<f64>,
+        output: String,
+    },
+    Lookup {
+        input: String,
+        #[serde(default)]
+        field: Option<String>,
+        map: BTreeMap<String, Value>,
+        #[serde(default)]
+        default: Option<Box<Value>>,
+        output: String,
+    },
+    JoinUrl {
+        base: String,
+        input: String,
+        output: String,
+    },
+    Slice {
+        input: String,
+        #[serde(default)]
+        start: usize,
+        #[serde(default)]
+        end: Option<usize>,
+        output: String,
+    },
+    Take {
+        input: String,
+        #[serde(default)]
+        index: usize,
+        output: String,
+    },
+    Fail {
+        message: String,
+    },
+    ResolveChain {
+        url: String,
+        title: String,
+        #[serde(default)]
+        referer: Option<String>,
+        downloads: String,
+        entries: String,
+        generic_links: String,
+        #[serde(default)]
+        junk: Option<String>,
+        #[serde(default)]
+        watch_pattern: Option<String>,
+        #[serde(default = "default_hops")]
+        max_hops: u32,
+        output: String,
+    },
+}
+
+fn default_hops() -> u32 {
+    10
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -191,7 +371,9 @@ pub enum RecipeStep {
 pub enum InputRule {
     NonEmpty,
     FourDigitYear,
+    ReleaseYear,
     AlphabeticFirstLetter,
+    AsciiFirstLetter,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

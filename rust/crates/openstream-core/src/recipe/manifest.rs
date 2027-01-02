@@ -273,20 +273,41 @@ fn validate_phase(
     phase: &'static str,
     steps: &[RecipeStep],
 ) -> Result<(), ManifestCompatibilityError> {
-    if steps.len() > MAX_STEPS_PER_PHASE {
-        return Err(ManifestCompatibilityError::Limit {
-            field: phase,
-            value: steps.len(),
-            limit: MAX_STEPS_PER_PHASE,
-        });
+    let mut count = 0;
+    validate_step_list(phase, steps, 0, &mut count)
+}
+
+fn validate_step_list(
+    phase: &'static str,
+    steps: &[RecipeStep],
+    depth: usize,
+    count: &mut usize,
+) -> Result<(), ManifestCompatibilityError> {
+    if depth > 16 {
+        return Err(ManifestCompatibilityError::InvalidField(
+            "nested if steps exceed depth 16".into(),
+        ));
     }
     for step in steps {
-        validate_step(step)?;
+        *count += 1;
+        if *count > MAX_STEPS_PER_PHASE {
+            return Err(ManifestCompatibilityError::Limit {
+                field: phase,
+                value: *count,
+                limit: MAX_STEPS_PER_PHASE,
+            });
+        }
+        validate_step(step, phase, depth, count)?;
     }
     Ok(())
 }
 
-fn validate_step(step: &RecipeStep) -> Result<(), ManifestCompatibilityError> {
+fn validate_step(
+    step: &RecipeStep,
+    phase: &'static str,
+    depth: usize,
+    count: &mut usize,
+) -> Result<(), ManifestCompatibilityError> {
     match step {
         RecipeStep::Record { fields, output } => {
             validate_value_name(output)?;
@@ -302,7 +323,63 @@ fn validate_step(step: &RecipeStep) -> Result<(), ManifestCompatibilityError> {
                 validate_template(template)?;
             }
         }
-        RecipeStep::ParseJson { input, output } | RecipeStep::JsonPath { input, output, .. } => {
+        RecipeStep::Map {
+            input,
+            fields,
+            output,
+        } => {
+            validate_value_name(input)?;
+            validate_value_name(output)?;
+            if fields.len() > MAX_RECORD_FIELDS {
+                return Err(ManifestCompatibilityError::Limit {
+                    field: "map.fields",
+                    value: fields.len(),
+                    limit: MAX_RECORD_FIELDS,
+                });
+            }
+            for (key, template) in fields {
+                validate_value_name(key)?;
+                validate_template(template)?;
+            }
+        }
+        RecipeStep::JsonPath {
+            input,
+            path,
+            output,
+        } => {
+            validate_value_name(input)?;
+            validate_value_name(output)?;
+            if path.len() > MAX_SELECTOR_LENGTH {
+                return Err(ManifestCompatibilityError::Limit {
+                    field: "json_path.path",
+                    value: path.len(),
+                    limit: MAX_SELECTOR_LENGTH,
+                });
+            }
+        }
+        RecipeStep::Capture {
+            input,
+            pattern,
+            output,
+        } => {
+            validate_value_name(input)?;
+            validate_value_name(output)?;
+            if pattern.len() > MAX_REGEX_LENGTH {
+                return Err(ManifestCompatibilityError::Limit {
+                    field: "capture.pattern",
+                    value: pattern.len(),
+                    limit: MAX_REGEX_LENGTH,
+                });
+            }
+            Regex::new(pattern)
+                .map_err(|_| ManifestCompatibilityError::InvalidRegex(pattern.clone()))?;
+        }
+        RecipeStep::ParseJson { input, output }
+        | RecipeStep::Normalize { input, output, .. }
+        | RecipeStep::Encode { input, output, .. }
+        | RecipeStep::DecodeEscapes { input, output, .. }
+        | RecipeStep::ParseNumber { input, output, .. }
+        | RecipeStep::Flatten { input, output } => {
             validate_value_name(input)?;
             validate_value_name(output)?;
         }
@@ -310,6 +387,7 @@ fn validate_step(step: &RecipeStep) -> Result<(), ManifestCompatibilityError> {
             validate_value_name(output)?;
             validate_template(template)?;
         }
+        RecipeStep::Set { output, .. } => validate_value_name(output)?,
         RecipeStep::Validate { input, .. } => validate_value_name(input)?,
         RecipeStep::Fetch { input, output, .. } => {
             validate_value_name(input)?;
@@ -322,14 +400,32 @@ fn validate_step(step: &RecipeStep) -> Result<(), ManifestCompatibilityError> {
             next_selector,
             max_pages,
             max_items,
+            query,
+            junk,
+            mode,
             output,
         } => {
             validate_value_name(input)?;
             validate_value_name(output)?;
             validate_selector(entry_selector)?;
-            validate_selector(link_selector)?;
+            if !link_selector.trim().is_empty() {
+                validate_selector(link_selector)?;
+            }
             if let Some(selector) = next_selector {
                 validate_selector(selector)?;
+            }
+            if let Some(query) = query {
+                validate_value_name(query)?;
+            }
+            if let Some(junk) = junk {
+                validate_value_name(junk)?;
+            }
+            if let Some(mode) = mode
+                && !matches!(mode.as_str(), "smart" | "strict")
+            {
+                return Err(ManifestCompatibilityError::InvalidField(format!(
+                    "unknown crawl mode: {mode}"
+                )));
             }
             if *max_pages == 0 || *max_pages > MAX_CRAWL_PAGES {
                 return Err(ManifestCompatibilityError::Limit {
@@ -356,31 +452,69 @@ fn validate_step(step: &RecipeStep) -> Result<(), ManifestCompatibilityError> {
             validate_value_name(output)?;
             validate_selector(selector)?;
         }
-        RecipeStep::Capture {
+        RecipeStep::SelectRecords {
             input,
-            pattern,
+            group_selector,
+            group_fields,
+            item_selector,
+            fields,
             output,
         } => {
             validate_value_name(input)?;
             validate_value_name(output)?;
-            if pattern.len() > MAX_REGEX_LENGTH {
-                return Err(ManifestCompatibilityError::Limit {
-                    field: "capture.pattern",
-                    value: pattern.len(),
-                    limit: MAX_REGEX_LENGTH,
-                });
+            if group_selector.is_none() && item_selector.is_none() {
+                return Err(ManifestCompatibilityError::InvalidField(
+                    "select_records requires group_selector or item_selector".into(),
+                ));
             }
-            Regex::new(pattern)
-                .map_err(|_| ManifestCompatibilityError::InvalidRegex(pattern.clone()))?;
+            if let Some(selector) = group_selector {
+                validate_selector(selector)?;
+            }
+            if let Some(selector) = item_selector {
+                validate_selector(selector)?;
+            }
+            validate_fields(group_fields)?;
+            validate_fields(fields)?;
         }
         RecipeStep::Filter {
-            input, predicate, ..
+            input,
+            predicate,
+            value,
+            output,
+            ..
         } => {
             validate_value_name(input)?;
-            if !matches!(predicate.as_str(), "equals" | "contains") {
+            validate_value_name(output)?;
+            if !matches!(
+                predicate.as_str(),
+                "equals"
+                    | "not_equals"
+                    | "contains"
+                    | "not_contains"
+                    | "in"
+                    | "not_in"
+                    | "matches"
+                    | "matches_strict"
+                    | "regex"
+                    | "truthy"
+                    | "empty"
+            ) {
                 return Err(ManifestCompatibilityError::InvalidField(format!(
                     "unknown filter predicate: {predicate}"
                 )));
+            }
+            if predicate == "regex"
+                && let Some(pattern) = value.as_str()
+            {
+                if pattern.len() > MAX_REGEX_LENGTH {
+                    return Err(ManifestCompatibilityError::Limit {
+                        field: "filter.value",
+                        value: pattern.len(),
+                        limit: MAX_REGEX_LENGTH,
+                    });
+                }
+                Regex::new(pattern)
+                    .map_err(|_| ManifestCompatibilityError::InvalidRegex(pattern.to_owned()))?;
             }
         }
         RecipeStep::Sort {
@@ -389,8 +523,12 @@ fn validate_step(step: &RecipeStep) -> Result<(), ManifestCompatibilityError> {
         | RecipeStep::Group { input, key, output }
         | RecipeStep::Dedupe { input, key, output } => {
             validate_value_name(input)?;
-            validate_value_name(key)?;
             validate_value_name(output)?;
+            if key.len() > 64 {
+                return Err(ManifestCompatibilityError::InvalidField(
+                    "field name is too long".into(),
+                ));
+            }
         }
         RecipeStep::Limit {
             input,
@@ -417,6 +555,176 @@ fn validate_step(step: &RecipeStep) -> Result<(), ManifestCompatibilityError> {
             }
         }
         RecipeStep::EmitMedia { input, .. } => validate_value_name(input)?,
+        RecipeStep::Lookup {
+            input,
+            field,
+            map,
+            output,
+            ..
+        } => {
+            validate_value_name(input)?;
+            validate_value_name(output)?;
+            if let Some(field) = field {
+                validate_field_name(field)?;
+            }
+            if map.len() > 64 {
+                return Err(ManifestCompatibilityError::InvalidField(
+                    "lookup map has too many entries".into(),
+                ));
+            }
+        }
+        RecipeStep::JoinUrl {
+            base,
+            input,
+            output,
+        } => {
+            validate_value_name(base)?;
+            validate_value_name(input)?;
+            validate_value_name(output)?;
+        }
+        RecipeStep::Slice { input, output, .. } | RecipeStep::Take { input, output, .. } => {
+            validate_value_name(input)?;
+            validate_value_name(output)?;
+        }
+        RecipeStep::Fail { message } => {
+            if message.trim().is_empty() || message.len() > 512 {
+                return Err(ManifestCompatibilityError::InvalidField(
+                    "fail message must be 1 to 512 bytes".into(),
+                ));
+            }
+        }
+        RecipeStep::ResolveChain {
+            url,
+            title,
+            referer,
+            downloads,
+            entries,
+            generic_links,
+            junk,
+            watch_pattern,
+            max_hops,
+            output,
+        } => {
+            validate_value_name(url)?;
+            validate_value_name(title)?;
+            validate_value_name(output)?;
+            if let Some(name) = referer {
+                validate_value_name(name)?;
+            }
+            if let Some(name) = junk {
+                validate_value_name(name)?;
+            }
+            for selector in [downloads, entries, generic_links] {
+                if !selector.trim().is_empty() {
+                    validate_selector(selector)?;
+                }
+            }
+            if let Some(pattern) = watch_pattern
+                && !pattern.trim().is_empty()
+            {
+                if pattern.len() > MAX_REGEX_LENGTH {
+                    return Err(ManifestCompatibilityError::Limit {
+                        field: "resolve_chain.watch_pattern",
+                        value: pattern.len(),
+                        limit: MAX_REGEX_LENGTH,
+                    });
+                }
+                Regex::new(pattern)
+                    .map_err(|_| ManifestCompatibilityError::InvalidRegex(pattern.clone()))?;
+            }
+            if *max_hops == 0 || *max_hops > 25 {
+                return Err(ManifestCompatibilityError::Limit {
+                    field: "resolve_chain.max_hops",
+                    value: *max_hops as usize,
+                    limit: 25,
+                });
+            }
+        }
+        RecipeStep::If {
+            condition,
+            then_steps,
+            else_steps,
+        } => {
+            validate_condition(condition)?;
+            validate_step_list(phase, then_steps, depth + 1, count)?;
+            validate_step_list(phase, else_steps, depth + 1, count)?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_fields(
+    fields: &std::collections::BTreeMap<String, crate::api::recipe::FieldSpec>,
+) -> Result<(), ManifestCompatibilityError> {
+    if fields.len() > MAX_RECORD_FIELDS {
+        return Err(ManifestCompatibilityError::Limit {
+            field: "select_records.fields",
+            value: fields.len(),
+            limit: MAX_RECORD_FIELDS,
+        });
+    }
+    for (name, spec) in fields {
+        validate_value_name(name)?;
+        if !spec.selector.trim().is_empty() {
+            validate_selector(&spec.selector)?;
+        }
+        for selector in &spec.exclude {
+            validate_selector(selector)?;
+        }
+        if let Some(pattern) = &spec.pattern {
+            if pattern.len() > MAX_REGEX_LENGTH {
+                return Err(ManifestCompatibilityError::Limit {
+                    field: "select_records.pattern",
+                    value: pattern.len(),
+                    limit: MAX_REGEX_LENGTH,
+                });
+            }
+            Regex::new(pattern)
+                .map_err(|_| ManifestCompatibilityError::InvalidRegex(pattern.clone()))?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_condition(
+    condition: &crate::api::recipe::RecipeCondition,
+) -> Result<(), ManifestCompatibilityError> {
+    use crate::api::recipe::RecipeCondition;
+    match condition {
+        RecipeCondition::Truthy { input } | RecipeCondition::Empty { input } => {
+            validate_value_name(input)
+        }
+        RecipeCondition::Equals { input, .. } | RecipeCondition::Contains { input, .. } => {
+            validate_value_name(input)
+        }
+        RecipeCondition::Regex { input, pattern } => {
+            validate_value_name(input)?;
+            if pattern.len() > MAX_REGEX_LENGTH {
+                return Err(ManifestCompatibilityError::Limit {
+                    field: "condition.pattern",
+                    value: pattern.len(),
+                    limit: MAX_REGEX_LENGTH,
+                });
+            }
+            Regex::new(pattern)
+                .map_err(|_| ManifestCompatibilityError::InvalidRegex(pattern.clone()))?;
+            Ok(())
+        }
+        RecipeCondition::All { conditions } | RecipeCondition::Any { conditions } => {
+            for condition in conditions {
+                validate_condition(condition)?;
+            }
+            Ok(())
+        }
+        RecipeCondition::Not { condition } => validate_condition(condition),
+    }
+}
+
+fn validate_field_name(name: &str) -> Result<(), ManifestCompatibilityError> {
+    if name.len() > 64 || name.is_empty() {
+        return Err(ManifestCompatibilityError::InvalidField(format!(
+            "invalid field name: {name}"
+        )));
     }
     Ok(())
 }

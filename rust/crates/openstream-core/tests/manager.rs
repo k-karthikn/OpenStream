@@ -83,6 +83,7 @@ impl HttpTransport for MockTransport {
             .map(|body| RawResponse {
                 status: 200,
                 location: None,
+                content_type: Some("text/html".into()),
                 body: body.as_bytes().to_vec(),
             })
             .ok_or_else(|| ExtError::Http(format!("No mock route for {url}")))

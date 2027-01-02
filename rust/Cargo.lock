@@ -1001,7 +1001,7 @@ dependencies = [
 [[package]]
 name = "openstream-extensions-bundle"
 version = "0.1.0"
-source = "git+https://github.com/k-karthikn/openstream-extensions.git?rev=47d3c665bf8705a70672f919cbe3f1509d086321#47d3c665bf8705a70672f919cbe3f1509d086321"
+source = "git+https://github.com/HaimiyaKurotsuki/openstream-extensions.git?rev=47d3c665bf8705a70672f919cbe3f1509d086321#47d3c665bf8705a70672f919cbe3f1509d086321"
 
 [[package]]
 name = "oslog"
